@@ -125,21 +125,28 @@ function renderCommitteeList(committeeId, members) {
       const where = m.chamber === "house"
         ? `${m.state}-${m.district || "AL"}`
         : m.state;
-      const title = m.roleTitle ? ` · <span class="title-tag">${m.roleTitle}</span>` : "";
-      return `<li><button data-bioguide="${m.bioguide}">
-        <span class="dot ${m.party}"></span>${m.full} (${m.party}-${where})${title}
-      </button></li>`;
+      const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
+      return `<li>
+        <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
+        <span class="role">(${m.party}-${where})${role}</span>
+      </li>`;
     })
     .join("");
 
-  el.innerHTML = `
-    <h2>${url ? `<a href="${url}" target="_blank" rel="noopener">${name}</a>` : name}</h2>
-    <p class="cx-url">${sorted.length} members</p>
-    <ul>${items}</ul>`;
+  // Subtle link icon to the committee's official page — only when we have a URL.
+  const pageLink = url
+    ? ` <a class="cx-link" href="${url}" target="_blank" rel="noopener" title="Committee page" aria-label="Committee page">🔗</a>`
+    : "";
 
-  el.querySelectorAll("button[data-bioguide]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const m = members.find((x) => x.bioguide === btn.dataset.bioguide);
+  el.innerHTML = `
+    <h2 class="cx-name">${name}${pageLink}</h2>
+    <p class="cx-count">${sorted.length} members</p>
+    <ul class="roster">${items}</ul>`;
+
+  el.querySelectorAll("a.member[data-bioguide]").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const m = members.find((x) => x.bioguide === a.dataset.bioguide);
       renderDetail([m]);
     });
   });
