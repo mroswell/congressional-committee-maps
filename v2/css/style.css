@@ -181,8 +181,19 @@ main {
 .title-tag { color: var(--muted); font-size: 0.78rem; }
 
 /* Member detail */
+.detail-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 8px; }
+.detail-head > div { min-width: 0; }
+.headshot {
+  flex: none;
+  width: 92px;
+  aspect-ratio: 225 / 275;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #e8eaed;
+  border: 1px solid var(--line);
+}
 .detail-name { font-size: 1.02rem; font-weight: 650; margin: 0 0 2px; }
-.detail-sub { color: var(--muted); font-size: 0.86rem; margin: 0 0 8px; }
+.detail-sub { color: var(--muted); font-size: 0.86rem; margin: 0; }
 .detail-rows { font-size: 0.86rem; margin: 0 0 8px; }
 .detail-rows div { margin: 1px 0; }
 .detail-links a { font-size: 0.82rem; margin-right: 10px; white-space: nowrap; }

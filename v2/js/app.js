@@ -161,6 +161,24 @@ function renderDetail(members) {
   el.innerHTML = members.map(detailCard).join("");
 }
 
+// Headshots: hotlink primary, committed local backup, silhouette last resort.
+const PHOTO_BASE =
+  "https://raw.githubusercontent.com/unitedstates/images/gh-pages/congress/225x275";
+const SILHOUETTE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='225' height='275' viewBox='0 0 225 275'%3E%3Crect width='225' height='275' fill='%23e8eaed'/%3E%3Ccircle cx='112' cy='108' r='48' fill='%23b7bcc4'/%3E%3Cpath d='M40 250c0-46 33-74 72-74s72 28 72 74z' fill='%23b7bcc4'/%3E%3C/svg%3E";
+
+// Advance an <img> through hotlink -> local backup -> silhouette, once each,
+// so a missing photo never loops requests. Called from the img's onerror.
+function photoFallback(img) {
+  if (img.dataset.stage === "hotlink") {
+    img.dataset.stage = "local";
+    img.src = `data/photos/${img.dataset.bioguide}.jpg`;
+  } else {
+    img.onerror = null; // stop: no further fallback after the silhouette
+    img.src = SILHOUETTE;
+  }
+}
+
 function detailCard(m) {
   const where = m.chamber === "house"
     ? `U.S. Representative · ${m.state}-${m.district || "At-Large"}`
@@ -182,8 +200,14 @@ function detailCard(m) {
 
   return `
     <div class="detail-card">
-      <p class="detail-name"><span class="party-pill ${m.party}">${m.party}</span> ${m.full}</p>
-      <p class="detail-sub">${where}${role}</p>
+      <div class="detail-head">
+        <img class="headshot" alt="" data-bioguide="${m.bioguide}" data-stage="hotlink"
+             src="${PHOTO_BASE}/${m.bioguide}.jpg" onerror="photoFallback(this)">
+        <div>
+          <p class="detail-name"><span class="party-pill ${m.party}">${m.party}</span> ${m.full}</p>
+          <p class="detail-sub">${where}${role}</p>
+        </div>
+      </div>
       ${rows.length ? `<div class="detail-rows">${rows.join("")}</div>` : ""}
       ${links.length ? `<div class="detail-links">${links.join("")}</div>` : ""}
     </div>`;
