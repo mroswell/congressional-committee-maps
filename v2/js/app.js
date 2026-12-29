@@ -32,7 +32,7 @@ function partyColor(members) {
 }
 
 const faintDistrict = { fillOpacity: 0, weight: 1, color: "#8d949d", opacity: 1 };
-const faintState = { fillColor: "#fff", fillOpacity: 0.55, weight: 1, color: "#8d949d", opacity: 1 };
+const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
 function coloredStyle(members) {
   return {
@@ -352,11 +352,17 @@ async function init() {
 
   map = L.map("map", {
     minZoom: 3,
-    maxZoom: 10,
-    attributionControl: false,
+    maxZoom: 11,
   }).setView([39.5, -98.5], 4);
-  // No basemap: the state/district polygons are the content and cover the whole
-  // country, so we skip tiles entirely — faster, and no third-party key needed.
+
+  // Light basemap: a muted gray canvas so land/water read faintly beneath the
+  // colored polygons (and show through where districts/states clip the water).
+  // Esri's World Light Gray is free and needs no API key (CARTO's public
+  // Positron tiles now watermark "API KEY REQUIRED").
+  L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, attribution: "Tiles &copy; Esri" }
+  ).addTo(map);
 
   stateLayer = L.geoJSON(states, { style: faintState, onEachFeature });
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature });
