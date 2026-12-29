@@ -89,7 +89,7 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
   top: calc(100% + 2px);
   left: 0;
   z-index: 1200;
-  min-width: 100%;
+  min-width: min(320px, calc(100vw - 24px)); /* wider than the button */
   max-width: min(460px, calc(100vw - 24px));
   max-height: 60vh;
   overflow-y: auto;

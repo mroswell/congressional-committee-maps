@@ -267,24 +267,41 @@ function closeMenus() {
   }
 }
 
-// Toggle one chamber's menu; opening it closes the others.
-function openMenu(type) {
-  const menu = document.getElementById(`menu-${type}`);
-  const wasOpen = !menu.hidden;
+// Open one chamber's menu (closing the others). Deterministic — used by hover.
+function showMenu(type) {
   closeMenus();
-  if (!wasOpen) {
-    menu.hidden = false;
-    document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "true");
-  }
+  document.getElementById(`menu-${type}`).hidden = false;
+  document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "true");
+}
+
+// Toggle one chamber's menu; opening it closes the others. Used by click (so a
+// tap on touch devices, which have no hover, opens and closes).
+function openMenu(type) {
+  const wasOpen = !document.getElementById(`menu-${type}`).hidden;
+  if (wasOpen) closeMenus();
+  else showMenu(type);
 }
 
 // Wire the chamber buttons: click toggles their menu; a menu item selects a
 // committee; outside-click and Esc close any open menu.
 function wireChamberMenus() {
+  let hoverTimer;
   for (const type of CHAMBERS) {
-    document.getElementById(`btn-${type}`).addEventListener("click", (e) => {
+    const btn = document.getElementById(`btn-${type}`);
+    btn.addEventListener("click", (e) => {
       e.stopPropagation();
       openMenu(type);
+    });
+    // Open on hover (like the old Foundation is_hover dropdowns). A shared
+    // timer keeps the menu open while the pointer crosses the small gap from
+    // the button to the panel, and when moving between chamber buttons.
+    const chamberEl = btn.closest(".chamber");
+    chamberEl.addEventListener("mouseenter", () => {
+      clearTimeout(hoverTimer);
+      showMenu(type);
+    });
+    chamberEl.addEventListener("mouseleave", () => {
+      hoverTimer = setTimeout(closeMenus, 160);
     });
     document.getElementById(`menu-${type}`).addEventListener("click", (e) => {
       const a = e.target.closest("a[data-committee]");
