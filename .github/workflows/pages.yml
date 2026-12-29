@@ -1,12 +1,12 @@
 name: Deploy site to GitHub Pages
 
 # Publishes the v2/ folder (the live site) to GitHub Pages on every push to
-# master. GitHub Pages can only serve a repo's root or /docs, so we use Actions
+# main. GitHub Pages can only serve a repo's root or /docs, so we use Actions
 # to publish the v2/ subfolder without restructuring the repo.
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
