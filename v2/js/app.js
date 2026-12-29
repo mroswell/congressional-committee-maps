@@ -251,6 +251,51 @@ function buildChamberMenus() {
   }
 }
 
+const CHAMBERS = ["house", "senate", "joint"];
+
+function closeMenus() {
+  for (const type of CHAMBERS) {
+    document.getElementById(`menu-${type}`).hidden = true;
+    document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "false");
+  }
+}
+
+// Toggle one chamber's menu; opening it closes the others.
+function openMenu(type) {
+  const menu = document.getElementById(`menu-${type}`);
+  const wasOpen = !menu.hidden;
+  closeMenus();
+  if (!wasOpen) {
+    menu.hidden = false;
+    document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "true");
+  }
+}
+
+// Wire the chamber buttons: click toggles their menu; a menu item selects a
+// committee; outside-click and Esc close any open menu.
+function wireChamberMenus() {
+  for (const type of CHAMBERS) {
+    document.getElementById(`btn-${type}`).addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMenu(type);
+    });
+    document.getElementById(`menu-${type}`).addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-committee]");
+      if (!a) return;
+      e.preventDefault();
+      const id = a.dataset.committee;
+      renderDetail(null);
+      populateSubcommitteeSelect(id);
+      drawCommittee(id);
+      closeMenus();
+    });
+  }
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenus();
+  });
+}
+
 function populateSubcommitteeSelect(committeeId) {
   const field = document.getElementById("subcommittee-field");
   const sel = document.getElementById("subcommittee-select");
@@ -346,6 +391,7 @@ async function init() {
   info.addTo(map);
 
   buildChamberMenus();
+  wireChamberMenus();
 
   document.getElementById("subcommittee-select").addEventListener("change", (e) => {
     const subId = e.target.value;
