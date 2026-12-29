@@ -18,7 +18,7 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, districtLayer, stateLayer, info, chamberToggle;
+let map, districtLayer, stateLayer, info;
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -326,8 +326,8 @@ async function fetchDistrictsTopo() {
 }
 
 // Show one chamber's base map at a time: House = district polygons, Senate =
-// state polygons. Keeps the map legible (no stacked layers) and lets the user
-// flip views directly, while committee selection also drives it automatically.
+// state polygons. Keeps the map legible (no stacked layers). The chamber is
+// chosen by which committee is selected (see drawCommittee).
 function showChamber(chamber) {
   state.chamber = chamber;
   const [on, off] =
@@ -335,31 +335,6 @@ function showChamber(chamber) {
   if (map.hasLayer(off)) map.removeLayer(off);
   if (!map.hasLayer(on)) on.addTo(map);
   on.bringToFront();
-  if (chamberToggle) chamberToggle.sync(chamber);
-}
-
-// Upper-left House/Senate toggle.
-function addChamberToggle() {
-  const ctl = L.control({ position: "topleft" });
-  ctl.onAdd = () => {
-    const div = L.DomUtil.create("div", "chamber-toggle");
-    div.innerHTML = `
-      <button type="button" data-chamber="house">House</button>
-      <button type="button" data-chamber="senate">Senate</button>`;
-    L.DomEvent.disableClickPropagation(div);
-    div.querySelectorAll("button").forEach((b) =>
-      b.addEventListener("click", () => showChamber(b.dataset.chamber))
-    );
-    ctl._buttons = div.querySelectorAll("button");
-    return div;
-  };
-  ctl.sync = (chamber) => {
-    (ctl._buttons || []).forEach((b) =>
-      b.classList.toggle("active", b.dataset.chamber === chamber)
-    );
-  };
-  ctl.addTo(map);
-  return ctl;
 }
 
 async function init() {
@@ -385,7 +360,6 @@ async function init() {
 
   stateLayer = L.geoJSON(states, { style: faintState, onEachFeature });
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature });
-  chamberToggle = addChamberToggle();
   showChamber("house"); // House districts are the default view
 
   info = buildInfoControl();

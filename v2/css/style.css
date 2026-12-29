@@ -214,28 +214,3 @@ footer a { color: var(--muted); }
   #map { height: 58vh; }
   #sidebar { border-left: 0; border-top: 1px solid var(--line); max-height: none; }
 }
-
-/* House/Senate chamber toggle (upper-left map control) */
-.chamber-toggle {
-  display: flex;
-  background: #fff;
-  border: 1px solid var(--line, #d6dae0);
-  border-radius: 7px;
-  overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.18);
-}
-.chamber-toggle button {
-  border: 0;
-  background: #fff;
-  color: #3a3f45;
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 6px 14px;
-  cursor: pointer;
-}
-.chamber-toggle button + button { border-left: 1px solid var(--line, #d6dae0); }
-.chamber-toggle button:hover { background: #f1f3f5; }
-.chamber-toggle button.active {
-  background: var(--blue, #1a56db);
-  color: #fff;
-}
