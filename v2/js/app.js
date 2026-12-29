@@ -232,21 +232,22 @@ function buildInfoControl() {
 
 /* ---------- dropdowns ----------------------------------------------------- */
 
-function populateCommitteeSelect() {
-  const sel = document.getElementById("committee-select");
-  const groups = { house: "House", senate: "Senate", joint: "Joint" };
-  for (const [type, label] of Object.entries(groups)) {
-    const list = state.committees.filter((c) => c.type === type);
-    if (!list.length) continue;
-    const og = document.createElement("optgroup");
-    og.label = `${label} Committees`;
-    for (const c of list) {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = c.name;
-      og.appendChild(opt);
+// Fill each chamber's dropdown menu (#menu-house|senate|joint) with its
+// committees, as <li><a data-committee="ID">name</a>. Behavior (open/close,
+// selection) is wired in init.
+function buildChamberMenus() {
+  for (const type of ["house", "senate", "joint"]) {
+    const menu = document.getElementById(`menu-${type}`);
+    menu.innerHTML = "";
+    for (const c of state.committees.filter((c) => c.type === type)) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#";
+      a.dataset.committee = c.id;
+      a.textContent = c.name;
+      li.appendChild(a);
+      menu.appendChild(li);
     }
-    sel.appendChild(og);
   }
 }
 
@@ -344,14 +345,7 @@ async function init() {
   info = buildInfoControl();
   info.addTo(map);
 
-  populateCommitteeSelect();
-
-  document.getElementById("committee-select").addEventListener("change", (e) => {
-    const id = e.target.value;
-    populateSubcommitteeSelect(id);
-    renderDetail(null);
-    if (id) drawCommittee(id);
-  });
+  buildChamberMenus();
 
   document.getElementById("subcommittee-select").addEventListener("change", (e) => {
     const subId = e.target.value;

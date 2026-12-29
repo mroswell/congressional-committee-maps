@@ -14,12 +14,20 @@
   <header>
     <h1>Congressional Committee Maps</h1>
     <div class="controls">
-      <label class="field">
-        <span>Committee</span>
-        <select id="committee-select">
-          <option value="">Select a committee…</option>
-        </select>
-      </label>
+      <div class="chamber-bar">
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-house" aria-haspopup="true" aria-expanded="false">House Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-house" role="menu" hidden></ul>
+        </div>
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-senate" aria-haspopup="true" aria-expanded="false">Senate Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-senate" role="menu" hidden></ul>
+        </div>
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-joint" aria-haspopup="true" aria-expanded="false">Joint Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-joint" role="menu" hidden></ul>
+        </div>
+      </div>
       <label class="field" id="subcommittee-field" hidden>
         <span>Subcommittee</span>
         <select id="subcommittee-select">

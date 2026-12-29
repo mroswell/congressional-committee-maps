@@ -2,6 +2,8 @@
   --blue: #1a56db;
   --red: #d32f2f;
   --teal: #00b0a7;
+  --teal-btn: #2ba6cb;   /* Foundation-style chamber buttons */
+  --teal-btn-d: #2088a6;
   --purple: #84207c;
   --ink: #1b1b1f;
   --muted: #5c5f66;
@@ -56,8 +58,73 @@ select {
   color: var(--ink);
 }
 select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
-/* Darken the House/Senate/Joint group labels (browsers default them to gray). */
-select optgroup { color: var(--ink); font-weight: 650; }
+
+/* ---- Foundation-style chamber buttons + attached dropdown ---------------- */
+.chamber-bar { display: flex; flex-wrap: wrap; gap: 10px; }
+.chamber { position: relative; }
+.fbtn {
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--teal-btn);
+  border: 1px solid var(--teal-btn-d);
+  border-radius: 4px;
+  padding: 8px 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fbtn:hover { background: var(--teal-btn-d); }
+.fbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.fbtn .raq { opacity: 0.9; margin-left: 4px; }
+
+.fdrop {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 1200;
+  min-width: 100%;
+  max-width: 460px;
+  max-height: 60vh;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 3px 0;
+  background: #fff;
+  border: 1px solid #cccccc;
+  border-radius: 2px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.fdrop[hidden] { display: none; }
+/* the nub: two stacked triangles joining the panel to its button */
+.fdrop::before,
+.fdrop::after {
+  content: "";
+  position: absolute;
+  width: 0; height: 0;
+  border: inset 6px;
+  border-color: transparent transparent #fff transparent;
+  border-bottom-style: solid;
+  top: -12px; left: 16px;
+  z-index: 2;
+}
+.fdrop::after {
+  border-width: 7px;
+  border-bottom-color: #cccccc;
+  top: -14px; left: 15px;
+  z-index: 1;
+}
+.fdrop li a {
+  display: block;
+  padding: 0.5em 0.8em;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  color: #555;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fdrop li a:hover,
+.fdrop li a:focus { background: #eeeeee; }
 
 main {
   display: grid;
