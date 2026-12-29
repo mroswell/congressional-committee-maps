@@ -98,12 +98,16 @@ function drawCommittee(committeeId) {
 
 /* ---------- sidebar rendering -------------------------------------------- */
 
-function sortRoster(members) {
-  // Leadership (has a title) first, then by seniority rank.
-  return [...members].sort((a, b) => {
-    if (!!a.roleTitle !== !!b.roleTitle) return a.roleTitle ? -1 : 1;
-    return (a.rank ?? 99) - (b.rank ?? 99);
-  });
+const PARTY_FULL = { D: "Democrats", R: "Republicans", I: "Independents" };
+
+// Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
+// then any other titled role; ties broken by committee rank.
+function titleRank(title) {
+  const t = (title || "").toLowerCase();
+  if (t.includes("chair") && !t.includes("vice") && !t.includes("ranking")) return 0;
+  if (t.includes("ranking")) return 1;
+  if (t.includes("vice")) return 2;
+  return 3;
 }
 
 function committeeName(id) {
@@ -117,21 +121,36 @@ function committeeName(id) {
 
 function renderCommitteeList(committeeId, members) {
   const { name, url } = committeeName(committeeId);
-  const sorted = sortRoster(members);
   const el = document.getElementById("committee-list");
 
-  const items = sorted
-    .map((m) => {
-      const where = m.chamber === "house"
-        ? `${m.state}-${m.district || "AL"}`
-        : m.state;
-      const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
-      return `<li>
-        <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
-        <span class="role">(${m.party}-${where})${role}</span>
-      </li>`;
-    })
-    .join("");
+  const li = (m) => {
+    const where = m.chamber === "house" ? `${m.state}-${m.district || "AL"}` : m.state;
+    const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
+    return `<li>
+      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
+      <span class="role">(${m.party}-${where})${role}</span>
+    </li>`;
+  };
+  const byLast = (a, b) => (a.last || a.full).localeCompare(b.last || b.full);
+
+  // Leaders (titled) pinned at the top: Chair, Ranking Member, Vice Chair, …
+  const leaders = members
+    .filter((m) => m.roleTitle)
+    .sort((a, b) => titleRank(a.roleTitle) - titleRank(b.roleTitle) || (a.rank ?? 99) - (b.rank ?? 99));
+
+  // Everyone else grouped by party (majority side first), alphabetical by last name.
+  const rest = members.filter((m) => !m.roleTitle);
+  const groupHtml = (side) => {
+    const g = rest.filter((m) => m.side === side).sort(byLast);
+    if (!g.length) return "";
+    const total = members.filter((m) => m.side === side).length; // incl. pinned leaders
+    const party = PARTY_FULL[g[0].party] || g[0].party;
+    return `<li class="roster-group">${party} &middot; ${side} (${total})</li>` + g.map(li).join("");
+  };
+  const other = rest.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
+  const otherHtml = other.length
+    ? `<li class="roster-group">Other (${other.length})</li>` + other.map(li).join("")
+    : "";
 
   // Subtle link icon to the committee's official page — only when we have a URL.
   const pageLink = url
@@ -140,8 +159,8 @@ function renderCommitteeList(committeeId, members) {
 
   el.innerHTML = `
     <h2 class="cx-name">${name}${pageLink}</h2>
-    <p class="cx-count">${sorted.length} members</p>
-    <ul class="roster">${items}</ul>`;
+    <p class="cx-count">${members.length} members</p>
+    <ul class="roster">${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}</ul>`;
 
   el.querySelectorAll("a.member[data-bioguide]").forEach((a) => {
     a.addEventListener("click", (e) => {
