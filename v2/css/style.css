@@ -90,7 +90,7 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
   left: 0;
   z-index: 1200;
   min-width: 100%;
-  max-width: 460px;
+  max-width: min(460px, calc(100vw - 24px));
   max-height: 60vh;
   overflow-y: auto;
   list-style: none;
@@ -127,7 +127,6 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
   line-height: 1.2;
   color: #555;
   text-decoration: none;
-  white-space: nowrap;
 }
 .fdrop li a:hover,
 .fdrop li a:focus { background: #eeeeee; }
