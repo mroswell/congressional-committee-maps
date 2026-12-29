@@ -40,7 +40,13 @@ h1 {
   margin: 0;
 }
 
-.controls { display: flex; flex-wrap: wrap; gap: 14px; }
+.controls { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+/* Subcommittee sits below the chamber buttons; ease it in when it appears. */
+#subcommittee-field:not([hidden]) { animation: subReveal 0.22s ease-out; }
+@keyframes subReveal {
+  from { opacity: 0; transform: translateY(-5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 
 .field { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; }
 .field[hidden] { display: none; } /* let the hidden attribute actually hide the field */

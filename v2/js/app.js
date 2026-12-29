@@ -284,6 +284,7 @@ function wireChamberMenus() {
       if (!a) return;
       e.preventDefault();
       const id = a.dataset.committee;
+      state.currentCommittee = id;
       renderDetail(null);
       populateSubcommitteeSelect(id);
       drawCommittee(id);
@@ -395,9 +396,8 @@ async function init() {
 
   document.getElementById("subcommittee-select").addEventListener("change", (e) => {
     const subId = e.target.value;
-    const committeeId = document.getElementById("committee-select").value;
     renderDetail(null);
-    drawCommittee(subId || committeeId);
+    drawCommittee(subId || state.currentCommittee);
   });
 }
 
