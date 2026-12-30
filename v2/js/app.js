@@ -22,13 +22,25 @@ let map, districtLayer, stateLayer, info;
 
 /* ---------- styling helpers ---------------------------------------------- */
 
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(rgb) {
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${c(rgb[0])}${c(rgb[1])}${c(rgb[2])}`;
+}
+
+// Blend the members' party colors (averaged — so two of a party read as that
+// party), then deepen by how many share the seat: 2 R's darker than 1, a split
+// reads purple, a lean tints toward the majority. Works for 1..n members, so a
+// single fill can carry a multi-member district (e.g. 2 senators per state).
 function partyColor(members) {
-  const p = new Set(members.map((m) => m.party));
-  const d = p.has("D"), r = p.has("R"), i = p.has("I");
-  if ((d && r) || (d && i) || (r && i)) return COLORS.mixed;
-  if (d) return COLORS.D;
-  if (i) return COLORS.I;
-  return COLORS.R;
+  const rgbs = members.map((m) => hexToRgb(COLORS[m.party] || "#6b7280"));
+  const avg = [0, 1, 2].map((k) => rgbs.reduce((s, c) => s + c[k], 0) / rgbs.length);
+  const depth = Math.min(members.length, 4);
+  const factor = 1 - 0.13 * (depth - 1); // 1→1.0  2→0.87  3→0.74  4+→0.61
+  return rgbToHex(avg.map((v) => v * factor));
 }
 
 const faintDistrict = { fillOpacity: 0, weight: 1, color: "#8d949d", opacity: 1 };
