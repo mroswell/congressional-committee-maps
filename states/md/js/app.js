@@ -1,0 +1,609 @@
+/* Maryland Committee Maps — vanilla JS + Leaflet.
+ *
+ * Flow: pick a committee -> we color each member's district by party -> hover
+ * shows a quick box, click shows full detail. A Maryland district can hold up
+ * to 3 delegates (the fill deepens with member count). Joint committees get a
+ * House/Senate toggle to view either chamber's geography.
+ *
+ * All data is local (see data/ and scripts/build-md-data.py) — no third-party
+ * API at runtime, which is what kept breaking the old versions.
+ */
+
+const COLORS = { D: "#1a56db", R: "#d32f2f", I: "#00b0a7", mixed: "#84207c" };
+
+const state = {
+  committees: [],
+  membership: {},
+  members: {},
+  districtMembers: {}, // DISTRICT key ("IA4") -> [member]
+  stateMembers: {}, // STATE abbrev ("WA") -> [member]
+};
+
+let map, houseLayer, senateLayer, info, chamberToggle;
+
+/* ---------- styling helpers ---------------------------------------------- */
+
+function hexToRgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(rgb) {
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+  return `#${c(rgb[0])}${c(rgb[1])}${c(rgb[2])}`;
+}
+
+// Blend the members' party colors (averaged — so two of a party read as that
+// party), then deepen by how many share the seat: 2 R's darker than 1, a split
+// reads purple, a lean tints toward the majority. Works for 1..n members, so a
+// single fill can carry a multi-member district (e.g. 2 senators per state).
+function partyColor(members) {
+  const rgbs = members.map((m) => hexToRgb(COLORS[m.party] || "#6b7280"));
+  const avg = [0, 1, 2].map((k) => rgbs.reduce((s, c) => s + c[k], 0) / rgbs.length);
+  const depth = Math.min(members.length, 4);
+  const factor = 1 - 0.2 * (depth - 1); // 1→1.0  2→0.80  3→0.60  4+→0.40
+  return rgbToHex(avg.map((v) => v * factor));
+}
+
+// Unselected districts: semi-opaque white (reads clean on either basemap,
+// still lets the street map hint through).
+const faintDistrict = { fillColor: "#fff", fillOpacity: 0.45, weight: 1, color: "#8d949d", opacity: 1 };
+const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
+
+function coloredStyle(members) {
+  return {
+    fillColor: partyColor(members),
+    // Multi-member districts render more opaque so the deeper color isn't
+    // washed out by the transparency single-member districts use.
+    fillOpacity: members.length >= 2 ? 0.85 : 0.62,
+    weight: 1,
+    color: "#fff",
+    opacity: 1,
+  };
+}
+
+function styleDistrict(feature) {
+  const m = state.districtMembers[feature.properties.DISTRICT];
+  return m ? coloredStyle(m) : faintDistrict;
+}
+function styleState(feature) {
+  const m = state.stateMembers[feature.properties.STATE];
+  return m ? coloredStyle(m) : faintState;
+}
+
+/* ---------- the main action: draw a committee ---------------------------- */
+
+function membersFor(feature) {
+  return state.districtMembers[feature.properties.DISTRICT];
+}
+
+// Show the district geography for one chamber, hide the other.
+function showChamber(chamber) {
+  const [on, off] = chamber === "senate" ? [senateLayer, houseLayer] : [houseLayer, senateLayer];
+  if (map.hasLayer(off)) map.removeLayer(off);
+  if (!map.hasLayer(on)) on.addTo(map);
+  return on;
+}
+
+// Color one chamber's districts by the current committee's members of that
+// chamber (a Senate district can hold 2 senators -> the fill deepens).
+function bucketAndShow(chamber) {
+  state.shownChamber = chamber;
+  state.districtMembers = {};
+  for (const entry of state.membership[state.currentCommittee] || []) {
+    const m = state.members[entry.bioguide];
+    if (m && m.chamber === chamber) {
+      (state.districtMembers[m.state + m.district] ||= [])
+        .push({ ...m, roleTitle: entry.roleTitle, side: entry.side });
+    }
+  }
+  showChamber(chamber).setStyle(styleDistrict);
+  syncChamberToggles(chamber);
+  syncUrl();
+}
+
+// Keep both House/Senate toggles (the map control + the sidebar one) showing
+// which chamber the map is currently displaying.
+function syncChamberToggles(chamber) {
+  if (chamberToggle) chamberToggle.setActive(chamber);
+  document.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.ch === chamber));
+}
+
+/* ---------- permalinks ---------------------------------------------------- */
+
+const slugify = (s) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// The chambers a committee draws members from (house/senate — joint has both).
+function committeeChambers(committeeId) {
+  const set = new Set();
+  for (const entry of state.membership[committeeId] || []) {
+    const m = state.members[entry.bioguide];
+    if (m && m.chamber) set.add(m.chamber);
+  }
+  return set;
+}
+
+// Reflect the current selection in a shareable URL:
+//   ?type=<house|senate|joint>&committee=<name-slug>[&map=<house|senate>]
+// `type` names the pill (house, senate, or joint & interim); `map` is only
+// added for joint committees, to remember which chamber's map is showing.
+function syncUrl() {
+  const c = state.committees.find((x) => x.id === state.currentCommittee);
+  if (!c) {
+    history.replaceState(null, "", location.pathname);
+    return;
+  }
+  const p = new URLSearchParams();
+  p.set("type", c.type);
+  p.set("committee", slugify(c.name));
+  const ch = committeeChambers(c.id);
+  if (ch.has("house") && ch.has("senate")) p.set("map", state.shownChamber);
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+// Select the committee named by the current URL, if any. Returns true if it
+// matched and was drawn.
+function restoreFromUrl() {
+  const p = new URLSearchParams(location.search);
+  const type = p.get("type");
+  const slug = p.get("committee");
+  if (!type || !slug) return false;
+  const c = state.committees.find(
+    (x) => x.type === type && slugify(x.name) === slug
+  );
+  if (!c) return false;
+  selectCommittee(c.id);
+  const mapCh = p.get("map");
+  if (mapCh === "house" || mapCh === "senate") bucketAndShow(mapCh);
+  return true;
+}
+
+function drawCommittee(committeeId) {
+  state.currentCommittee = committeeId;
+  const committee = state.committees.find((c) => c.id === committeeId);
+
+  // Resolve the full roster (both chambers) for the sidebar.
+  const resolved = [];
+  const chambersPresent = new Set();
+  for (const entry of state.membership[committeeId] || []) {
+    const m = state.members[entry.bioguide];
+    if (!m) continue;
+    resolved.push({ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side });
+    chambersPresent.add(m.chamber);
+  }
+  const isJoint = chambersPresent.has("house") && chambersPresent.has("senate");
+
+  // Default geography: Senate committee -> Senate; otherwise House. Joint
+  // committees get a House/Senate toggle to see both halves.
+  bucketAndShow(committee && committee.type === "senate" ? "senate" : "house");
+  if (chamberToggle) chamberToggle.setVisible(isJoint);
+  renderCommitteeList(committeeId, resolved);
+}
+
+/* ---------- sidebar rendering -------------------------------------------- */
+
+const PARTY_FULL = { D: "Democrats", R: "Republicans", I: "Independents" };
+
+// Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
+// then any other titled role; ties broken by committee rank.
+function titleRank(title) {
+  const t = (title || "").toLowerCase();
+  if (t.includes("chair") && !t.includes("vice") && !t.includes("ranking")) return 0;
+  if (t.includes("ranking")) return 1;
+  if (t.includes("vice")) return 2;
+  return 3;
+}
+
+function committeeName(id) {
+  for (const c of state.committees) {
+    if (c.id === id) return { name: c.name, url: c.url };
+    const sub = c.subcommittees.find((s) => s.id === id);
+    if (sub) return { name: `${c.name} — ${sub.name}`, url: c.url };
+  }
+  return { name: id, url: null };
+}
+
+function renderCommitteeList(committeeId, members) {
+  const { name, url } = committeeName(committeeId);
+  const el = document.getElementById("committee-list");
+
+  const li = (m) => {
+    const where = `${m.state}-${m.district || "AL"}`;
+    const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
+    return `<li>
+      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
+      <span class="role">(${m.party}-${where})${role}</span>
+    </li>`;
+  };
+  const byLast = (a, b) => (a.last || a.full).localeCompare(b.last || b.full);
+
+  // Leaders (titled) pinned at the top: Chair, Ranking Member, Vice Chair, …
+  const leaders = members
+    .filter((m) => m.roleTitle)
+    .sort((a, b) => titleRank(a.roleTitle) - titleRank(b.roleTitle) || (a.rank ?? 99) - (b.rank ?? 99));
+
+  // Everyone else grouped by party (majority side first), alphabetical by last name.
+  const rest = members.filter((m) => !m.roleTitle);
+  const groupHtml = (side) => {
+    const g = rest.filter((m) => m.side === side).sort(byLast);
+    if (!g.length) return "";
+    const total = members.filter((m) => m.side === side).length; // incl. pinned leaders
+    const party = PARTY_FULL[g[0].party] || g[0].party;
+    return `<li class="roster-group">${party} &middot; ${side} (${total})</li>` + g.map(li).join("");
+  };
+  const other = rest.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
+  const otherHtml = other.length
+    ? `<li class="roster-group">Other (${other.length})</li>` + other.map(li).join("")
+    : "";
+
+  // Subtle link icon to the committee's official page — only when we have a URL.
+  const pageLink = url
+    ? ` <a class="cx-link" href="${url}" target="_blank" rel="noopener" title="Committee page" aria-label="Committee page">🔗</a>`
+    : "";
+
+  // Joint committees span both chambers (each on its own map), so offer the
+  // same House/Senate toggle here in the panel as on the map.
+  const chambers = new Set(members.map((m) => m.chamber));
+  const isJoint = chambers.has("house") && chambers.has("senate");
+  const toggleHtml = isJoint
+    ? `<div class="map-chamber">
+         <span class="map-chamber-label">Map</span>
+         <div class="chamber-toggle sidebar-toggle" role="group" aria-label="Map chamber">
+           <button type="button" data-ch="house">House</button>
+           <button type="button" data-ch="senate">Senate</button>
+         </div>
+       </div>`
+    : "";
+
+  el.innerHTML = `
+    <h2 class="cx-name">${name}${pageLink}</h2>
+    <p class="cx-count">${members.length} members</p>
+    ${toggleHtml}
+    <ul class="roster">${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}</ul>`;
+
+  el.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
+    b.addEventListener("click", () => bucketAndShow(b.dataset.ch)));
+  syncChamberToggles(state.shownChamber);
+
+  el.querySelectorAll("a.member[data-bioguide]").forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const m = members.find((x) => x.bioguide === a.dataset.bioguide);
+      // On a joint committee, clicking a member whose chamber isn't the one on
+      // the map flips the map to that chamber so their district is visible.
+      if (m && m.chamber && m.chamber !== state.shownChamber) bucketAndShow(m.chamber);
+      renderDetail([m]);
+    });
+  });
+}
+
+function renderDetail(members) {
+  const el = document.getElementById("member-detail");
+  if (!members || !members.length) {
+    el.innerHTML = `<p class="hint">Hover a colored area for a quick look, or click for full detail.</p>`;
+    return;
+  }
+  el.innerHTML = members.map(detailCard).join("");
+}
+
+// Headshot placeholder when a legislator's photo URL is missing or fails.
+const SILHOUETTE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='225' height='275' viewBox='0 0 225 275'%3E%3Crect width='225' height='275' fill='%23e8eaed'/%3E%3Ccircle cx='112' cy='108' r='48' fill='%23b7bcc4'/%3E%3Cpath d='M40 250c0-46 33-74 72-74s72 28 72 74z' fill='%23b7bcc4'/%3E%3C/svg%3E";
+
+// If a legislator's hotlinked photo fails to load, fall back to the silhouette
+// (state legislators have no vendored backup set). Never loops.
+function photoFallback(img) {
+  img.onerror = null;
+  img.src = SILHOUETTE;
+}
+
+// Brand SVG icons for the social line — inline, no external icon library.
+const SOCIAL_ICONS = {
+  x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="#000" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+  facebook: '<svg viewBox="0 0 24 24" width="16" height="16" fill="#1877F2" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>',
+  youtube: '<svg viewBox="0 0 24 24" width="16" height="16" fill="#FF0000" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" width="16" height="16" fill="#E4405F" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>',
+};
+function socialLink(href, label, icon) {
+  return `<a class="soc" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon}</a>`;
+}
+
+function detailCard(m) {
+  const where = m.chamber === "house"
+    ? `Delegate · District ${m.district}`
+    : `State Senator · District ${m.district}`;
+  const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
+
+  // Line 1 — profile links (socials are unavailable for state legislators).
+  const official = [];
+  if (m.url) official.push(`<a href="${m.url}" target="_blank" rel="noopener">Legislature page</a>`);
+  if (m.ballotpedia) official.push(`<a href="${m.ballotpedia}" target="_blank" rel="noopener">Ballotpedia</a>`);
+  if (m.votesmart) official.push(`<a href="${m.votesmart}" target="_blank" rel="noopener">VoteSmart</a>`);
+  if (m.wikipedia) official.push(`<a href="${m.wikipedia}" target="_blank" rel="noopener">Wikipedia</a>`);
+
+  // Line 2 — socials (brand-colored SVG icons).
+  const social = [];
+  if (m.twitter) social.push(socialLink(`https://x.com/${m.twitter}`, "X", SOCIAL_ICONS.x));
+  if (m.facebook) social.push(socialLink(`https://facebook.com/${m.facebook}`, "Facebook", SOCIAL_ICONS.facebook));
+  if (m.youtube) social.push(socialLink(`https://youtube.com/${m.youtube}`, "YouTube", SOCIAL_ICONS.youtube));
+  if (m.instagram) social.push(socialLink(`https://instagram.com/${m.instagram}`, "Instagram", SOCIAL_ICONS.instagram));
+
+  const rows = [];
+  if (m.office) rows.push(`<div>${m.office}</div>`);
+  if (m.phone) rows.push(`<div>${m.phone}</div>`);
+
+  return `
+    <div class="detail-card">
+      <div class="detail-head">
+        <img class="headshot" alt="" src="${m.image || SILHOUETTE}" onerror="photoFallback(this)">
+        <div>
+          <p class="detail-name"><span class="party-pill ${m.party}">${m.party}</span> ${m.full}</p>
+          <p class="detail-sub">${where}${role}</p>
+        </div>
+      </div>
+      ${rows.length ? `<div class="detail-rows">${rows.join("")}</div>` : ""}
+      ${official.length ? `<div class="detail-official">${official.join(" · ")}</div>` : ""}
+      ${social.length ? `<div class="detail-social">${social.join("")}</div>` : ""}
+    </div>`;
+}
+
+/* ---------- map interaction ---------------------------------------------- */
+
+function onEachFeature(feature, layer) {
+  layer.on({
+    mouseover: (e) => {
+      const members = membersFor(feature);
+      if (!members) return;
+      e.target.setStyle({ weight: 2.5, color: "#444" });
+      e.target.bringToFront();
+      info.update(members);
+    },
+    mouseout: (e) => {
+      const base = feature.properties.DISTRICT ? styleDistrict : styleState;
+      e.target.setStyle(base(feature));
+      info.update();
+    },
+    click: () => {
+      const members = membersFor(feature);
+      if (members) renderDetail(members);
+    },
+  });
+}
+
+function buildInfoControl() {
+  const ctl = L.control({ position: "topright" });
+  ctl.onAdd = function () {
+    this._div = L.DomUtil.create("div", "info");
+    this.update();
+    return this._div;
+  };
+  ctl.update = function (members) {
+    if (!members) {
+      this._div.innerHTML = "";
+      return;
+    }
+    this._div.innerHTML = members
+      .map((m) => {
+        const where = `${m.state}-${m.district || "AL"}`;
+        const role = m.roleTitle ? `, ${m.roleTitle}` : "";
+        return `<div><span class="nm">${m.full}</span> (${m.party}-${where})${role}</div>`;
+      })
+      .join("");
+  };
+  return ctl;
+}
+
+// House/Senate map toggle (top-left). A joint committee has members in both
+// chambers but each chamber lives on its own geography, so we let the user
+// flip which half of the committee the map colors. Hidden for single-chamber
+// committees, where there's only one geography to show.
+function buildChamberToggle() {
+  const ctl = L.control({ position: "topleft" });
+  ctl._visible = false;
+  ctl.onAdd = function () {
+    const div = L.DomUtil.create("div", "chamber-toggle");
+    div.innerHTML =
+      '<button type="button" data-ch="house">House</button>' +
+      '<button type="button" data-ch="senate">Senate</button>';
+    L.DomEvent.disableClickPropagation(div);
+    div.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => bucketAndShow(b.dataset.ch))
+    );
+    this._div = div;
+    div.style.display = this._visible ? "" : "none";
+    return div;
+  };
+  ctl.setVisible = function (on) {
+    this._visible = on;
+    if (this._div) this._div.style.display = on ? "" : "none";
+  };
+  ctl.setActive = function (chamber) {
+    if (!this._div) return;
+    this._div.querySelectorAll("button").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ch === chamber)
+    );
+  };
+  return ctl;
+}
+
+/* ---------- dropdowns ----------------------------------------------------- */
+
+// Fill each chamber's dropdown menu (#menu-house|senate|joint) with its
+// committees, as <li><a data-committee="ID">name</a>. Behavior (open/close,
+// selection) is wired in init.
+function buildChamberMenus() {
+  for (const type of CHAMBERS) {
+    const menu = document.getElementById(`menu-${type}`);
+    menu.innerHTML = "";
+    for (const c of state.committees.filter((c) => c.type === type)) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "#";
+      a.dataset.committee = c.id;
+      a.textContent = c.name;
+      li.appendChild(a);
+      menu.appendChild(li);
+    }
+  }
+}
+
+const CHAMBERS = ["house", "senate", "joint"];
+
+function closeMenus() {
+  for (const type of CHAMBERS) {
+    document.getElementById(`menu-${type}`).hidden = true;
+    document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "false");
+  }
+}
+
+// Open one chamber's menu (closing the others). Deterministic — used by hover.
+function showMenu(type) {
+  closeMenus();
+  document.getElementById(`menu-${type}`).hidden = false;
+  document.getElementById(`btn-${type}`).setAttribute("aria-expanded", "true");
+}
+
+// Toggle one chamber's menu; opening it closes the others. Used by click (so a
+// tap on touch devices, which have no hover, opens and closes).
+function openMenu(type) {
+  const wasOpen = !document.getElementById(`menu-${type}`).hidden;
+  if (wasOpen) closeMenus();
+  else showMenu(type);
+}
+
+// Wire the chamber buttons: click toggles their menu; a menu item selects a
+// committee; outside-click and Esc close any open menu.
+function wireChamberMenus() {
+  let hoverTimer;
+  for (const type of CHAMBERS) {
+    const btn = document.getElementById(`btn-${type}`);
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openMenu(type);
+    });
+    // Open on hover (like the old Foundation is_hover dropdowns). A shared
+    // timer keeps the menu open while the pointer crosses the small gap from
+    // the button to the panel, and when moving between chamber buttons.
+    const chamberEl = btn.closest(".chamber");
+    chamberEl.addEventListener("mouseenter", () => {
+      clearTimeout(hoverTimer);
+      showMenu(type);
+    });
+    chamberEl.addEventListener("mouseleave", () => {
+      hoverTimer = setTimeout(closeMenus, 160);
+    });
+    document.getElementById(`menu-${type}`).addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-committee]");
+      if (!a) return;
+      e.preventDefault();
+      selectCommittee(a.dataset.committee);
+      closeMenus();
+    });
+  }
+  document.addEventListener("click", closeMenus);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenus();
+  });
+}
+
+// Select a committee: clear detail, refresh subcommittees, draw its map (which
+// also updates the permalink). Shared by menu clicks and URL restore.
+function selectCommittee(id) {
+  state.currentCommittee = id;
+  renderDetail(null);
+  populateSubcommitteeSelect(id);
+  drawCommittee(id);
+}
+
+function populateSubcommitteeSelect(committeeId) {
+  const field = document.getElementById("subcommittee-field");
+  const sel = document.getElementById("subcommittee-select");
+  const committee = state.committees.find((c) => c.id === committeeId);
+  sel.innerHTML = `<option value="">Whole committee</option>`;
+  if (committee && committee.subcommittees.length) {
+    for (const s of committee.subcommittees) {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name;
+      sel.appendChild(opt);
+    }
+    field.hidden = false;
+  } else {
+    field.hidden = true;
+  }
+}
+
+/* ---------- bootstrap ----------------------------------------------------- */
+
+// District geometry ships as TopoJSON (compact — shared borders stored once).
+// Decode a file to a GeoJSON FeatureCollection that L.geoJSON can draw.
+async function fetchTopo(file) {
+  const topo = await fetch(file).then((r) => r.json());
+  const obj = topo.objects[Object.keys(topo.objects)[0]];
+  return topojson.feature(topo, obj);
+}
+
+async function init() {
+  const base = "data/";
+  const [committees, membership, members, houseGeo, senateGeo] = await Promise.all([
+    fetch(base + "committees.json").then((r) => r.json()),
+    fetch(base + "membership.json").then((r) => r.json()),
+    fetch(base + "members.json").then((r) => r.json()),
+    fetchTopo(base + "districts.topo.json"), // House of Delegates (71 districts/subdistricts)
+    fetchTopo(base + "districts-senate.topo.json"), // Senate (47)
+  ]);
+  state.committees = committees;
+  state.membership = membership;
+  state.members = members;
+
+  map = L.map("map", { minZoom: 6, maxZoom: 16 });
+
+  // Two basemaps the user can switch between (picker, top-right):
+  //  - Light: Esri's muted gray canvas (default), free, no API key.
+  //  - Streets: OpenStreetMap.
+  const lightBase = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    { maxZoom: 16, attribution: "Tiles &copy; Esri" }
+  );
+  const streetBase = L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
+  );
+  lightBase.addTo(map); // default
+  L.control.layers({ Light: lightBase, Streets: streetBase }, null,
+    { position: "topright", collapsed: false }).addTo(map);
+
+  houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
+  senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
+  const stateBounds = houseLayer.getBounds();
+  // Fit the whole state in one shot with no animation, so nothing snaps back.
+  // Maryland is very wide east-to-west (narrow western panhandle, Eastern
+  // Shore), so fit the exact bounds rather than zooming in tighter.
+  const fitState = () => {
+    const z = map.getBoundsZoom(stateBounds, false, L.point(6, 6));
+    map.setView(stateBounds.getCenter(), Math.min(z, map.getMaxZoom()), { animate: false });
+  };
+  fitState();
+  setTimeout(() => { map.invalidateSize(); fitState(); }, 150);
+
+  info = buildInfoControl();
+  info.addTo(map);
+
+  chamberToggle = buildChamberToggle();
+  chamberToggle.addTo(map);
+
+  buildChamberMenus();
+  wireChamberMenus();
+
+  document.getElementById("subcommittee-select").addEventListener("change", (e) => {
+    const subId = e.target.value;
+    renderDetail(null);
+    drawCommittee(subId || state.currentCommittee);
+  });
+
+  // Open directly to a committee if the URL names one (shareable permalink).
+  restoreFromUrl();
+}
+
+init();
