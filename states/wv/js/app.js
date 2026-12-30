@@ -18,7 +18,7 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, districtLayer, stateLayer, info;
+let map, districtLayer, info;
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -94,16 +94,9 @@ function drawCommittee(committeeId) {
     }
   }
 
+  // House-only MVP: color the House districts by each district's member(s).
+  // (Senate members, if any, still appear in the roster but have no map layer.)
   districtLayer.setStyle(styleDistrict);
-  stateLayer.setStyle(styleState);
-
-  // Auto-switch the visible chamber to the one this committee actually
-  // populates (Senate-only -> states; House or Joint -> districts). The user
-  // can still flip the toggle manually afterward.
-  const hasDistricts = Object.keys(state.districtMembers).length > 0;
-  const hasStates = Object.keys(state.stateMembers).length > 0;
-  if (hasStates && !hasDistricts) showChamber("senate");
-  else if (hasDistricts) showChamber("house");
 
   renderCommitteeList(committeeId, resolved);
 }
@@ -192,22 +185,15 @@ function renderDetail(members) {
   el.innerHTML = members.map(detailCard).join("");
 }
 
-// Headshots: hotlink primary, committed local backup, silhouette last resort.
-const PHOTO_BASE =
-  "https://raw.githubusercontent.com/unitedstates/images/gh-pages/congress/225x275";
+// Headshot placeholder when a legislator's photo URL is missing or fails.
 const SILHOUETTE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='225' height='275' viewBox='0 0 225 275'%3E%3Crect width='225' height='275' fill='%23e8eaed'/%3E%3Ccircle cx='112' cy='108' r='48' fill='%23b7bcc4'/%3E%3Cpath d='M40 250c0-46 33-74 72-74s72 28 72 74z' fill='%23b7bcc4'/%3E%3C/svg%3E";
 
-// Advance an <img> through hotlink -> local backup -> silhouette, once each,
-// so a missing photo never loops requests. Called from the img's onerror.
+// If a legislator's hotlinked photo fails to load, fall back to the silhouette
+// (state legislators have no vendored backup set). Never loops.
 function photoFallback(img) {
-  if (img.dataset.stage === "hotlink") {
-    img.dataset.stage = "local";
-    img.src = `data/photos/${img.dataset.bioguide}.jpg`;
-  } else {
-    img.onerror = null; // stop: no further fallback after the silhouette
-    img.src = SILHOUETTE;
-  }
+  img.onerror = null;
+  img.src = SILHOUETTE;
 }
 
 // Brand SVG icons for the social line — inline, no external icon library.
@@ -223,8 +209,8 @@ function socialLink(href, label, icon) {
 
 function detailCard(m) {
   const where = m.chamber === "house"
-    ? `U.S. Representative · ${m.state}-${m.district || "At-Large"}`
-    : `U.S. Senator · ${m.state}`;
+    ? `Delegate · District ${m.district}`
+    : `State Senator · District ${m.district}`;
   const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
 
   // Line 1 — official links (text).
@@ -247,8 +233,7 @@ function detailCard(m) {
   return `
     <div class="detail-card">
       <div class="detail-head">
-        <img class="headshot" alt="" data-bioguide="${m.bioguide}" data-stage="hotlink"
-             src="${PHOTO_BASE}/${m.bioguide}.jpg" onerror="photoFallback(this)">
+        <img class="headshot" alt="" src="${m.image || SILHOUETTE}" onerror="photoFallback(this)">
         <div>
           <p class="detail-name"><span class="party-pill ${m.party}">${m.party}</span> ${m.full}</p>
           <p class="detail-sub">${where}${role}</p>
@@ -314,7 +299,7 @@ function buildInfoControl() {
 // committees, as <li><a data-committee="ID">name</a>. Behavior (open/close,
 // selection) is wired in init.
 function buildChamberMenus() {
-  for (const type of ["house", "senate", "joint"]) {
+  for (const type of CHAMBERS) {
     const menu = document.getElementById(`menu-${type}`);
     menu.innerHTML = "";
     for (const c of state.committees.filter((c) => c.type === type)) {
@@ -329,7 +314,8 @@ function buildChamberMenus() {
   }
 }
 
-const CHAMBERS = ["house", "senate", "joint"];
+// House MVP: only committees that have House members color the House map.
+const CHAMBERS = ["house", "joint"];
 
 function closeMenus() {
   for (const type of CHAMBERS) {
@@ -420,35 +406,22 @@ async function fetchDistrictsTopo() {
   return topojson.feature(topo, obj);
 }
 
-// Show one chamber's base map at a time: House = district polygons, Senate =
-// state polygons. Keeps the map legible (no stacked layers). The chamber is
-// chosen by which committee is selected (see drawCommittee).
-function showChamber(chamber) {
-  state.chamber = chamber;
-  const [on, off] =
-    chamber === "senate" ? [stateLayer, districtLayer] : [districtLayer, stateLayer];
-  if (map.hasLayer(off)) map.removeLayer(off);
-  if (!map.hasLayer(on)) on.addTo(map);
-  on.bringToFront();
-}
-
 async function init() {
   const base = "data/";
-  const [committees, membership, members, districts, states] = await Promise.all([
+  const [committees, membership, members, districts] = await Promise.all([
     fetch(base + "committees.json").then((r) => r.json()),
     fetch(base + "membership.json").then((r) => r.json()),
     fetch(base + "members.json").then((r) => r.json()),
-    fetchDistrictsTopo(), // district geometry (TopoJSON, ~1.1 MB gzipped)
-    fetch(base + "states.geojson").then((r) => r.json()),
+    fetchDistrictsTopo(), // WV House district geometry (TopoJSON)
   ]);
   state.committees = committees;
   state.membership = membership;
   state.members = members;
 
   map = L.map("map", {
-    minZoom: 3,
-    maxZoom: 11,
-  }).setView([39.5, -98.5], 4);
+    minZoom: 6,
+    maxZoom: 12,
+  }).setView([38.9, -80.3], 7); // West Virginia
 
   // Light basemap: a muted gray canvas so land/water read faintly beneath the
   // colored polygons (and show through where districts/states clip the water).
@@ -459,9 +432,7 @@ async function init() {
     { maxZoom: 16, attribution: "Tiles &copy; Esri" }
   ).addTo(map);
 
-  stateLayer = L.geoJSON(states, { style: faintState, onEachFeature });
-  districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature });
-  showChamber("house"); // House districts are the default view
+  districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
 
   info = buildInfoControl();
   info.addTo(map);
