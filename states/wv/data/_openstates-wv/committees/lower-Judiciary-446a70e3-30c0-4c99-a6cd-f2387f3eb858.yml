@@ -1,0 +1,61 @@
+id: ocd-organization/446a70e3-30c0-4c99-a6cd-f2387f3eb858
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Judiciary
+chamber: lower
+sources:
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=jud
+  note: Committee detail page
+links:
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=jud
+  note: homepage
+members:
+- name: J.B. Akers
+  role: chair
+  person_id: ocd-person/33e56ab1-3106-45fa-a992-fab181983a99
+- name: Jordan Maynor
+  role: vice chair
+  person_id: ocd-person/487dd54b-3091-4b0e-b798-0df99523b4c6
+- name: Evan Hansen
+  role: democratic vice chair
+  person_id: ocd-person/10dbdccd-3754-49b8-ae28-8f75c4d6936f
+- name: Andy Shamblin
+  role: member
+  person_id: ocd-person/e6deff1e-fb70-4bf0-a2b6-9c30567fcd9d
+- name: Bill Roop
+  role: member
+  person_id: ocd-person/9f35a509-bd40-4ed2-8792-407169b7a944
+- name: Buck Jennings
+  role: member
+  person_id: ocd-person/34e1e6dd-469b-4e3d-9cc5-604bffe79730
+- name: Chris Phillips
+  role: member
+  person_id: ocd-person/eb6d633a-5526-413b-872d-bd36f4d9a906
+- name: Dana Ferrell
+  role: member
+  person_id: ocd-person/6c7fa52c-c313-4f10-aab9-ba9cc0269743
+- name: David Cannon
+  role: member
+  person_id: ocd-person/79e71ddf-33fc-4e28-8324-dd52aaa0e653
+- name: Jim Butler
+  role: member
+  person_id: ocd-person/905290bd-c655-4a3d-9961-65a2f9c0e271
+- name: Joe Funkhouser
+  role: member
+  person_id: ocd-person/c93039e0-7c57-4289-9447-466f56bba802
+- name: Josh Holstein
+  role: member
+  person_id: ocd-person/9d8c89be-2ece-4dff-8a6d-65dccb8e647e
+- name: Mike Hornby
+  role: member
+  person_id: ocd-person/b76899a3-5189-495c-af2f-9ca8a4e8036e
+- name: Rick Hillenbrand
+  role: member
+  person_id: ocd-person/5e9dad08-2267-4354-b695-814e1014a0ec
+- name: Robbie Martin
+  role: member
+  person_id: ocd-person/aa01a651-9834-4b98-b9c3-25aee388087a
+other_names:
+- name: House Committee on Judiciary
+- name: House Judiciary
+- name: House Judiciary Committee

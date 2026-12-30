@@ -1,0 +1,63 @@
+id: ocd-organization/6c68aa61-5a21-4b95-96ac-ec770b9be075
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Education
+chamber: lower
+sources:
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=ed
+  note: Committee detail page
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=edu
+links:
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=ed
+  note: homepage
+- url: https://www.wvlegislature.gov/committees/house/HouseCommittee.cfm?Chart=edu
+members:
+- name: Joe Statler
+  role: chair
+  person_id: ocd-person/79271821-3d79-4f99-bba3-a147779bb3d0
+- name: Chris Toney
+  role: vice chair
+  person_id: ocd-person/cdd73d73-98d4-43f0-9eec-a030c4ce080f
+- name: Anitra Hamilton
+  role: democratic chair
+  person_id: ocd-person/86a1fdf7-e6af-41b4-8d69-0d0815fc9512
+- name: Rick Garcia
+  role: democratic vice chair
+  person_id: ocd-person/cc1fb64b-859b-4009-88b3-2cb23e7e9d9b
+- name: Andy Shamblin
+  role: member
+  person_id: ocd-person/e6deff1e-fb70-4bf0-a2b6-9c30567fcd9d
+- name: Buck Jennings
+  role: member
+  person_id: ocd-person/34e1e6dd-469b-4e3d-9cc5-604bffe79730
+- name: George Miller
+  role: member
+  person_id: ocd-person/5bb7ff93-88f4-42ec-ba11-6921dead66a1
+- name: Jeff Campbell
+  role: member
+  person_id: ocd-person/81cad520-b015-42c8-b533-64a9e4596197
+- name: Jimmy Willis
+  role: member
+  person_id: ocd-person/5a2928e1-3371-480d-be6f-1c3133de4609
+- name: Joe Ellington
+  role: member
+  person_id: ocd-person/fe6a6b8e-91f2-427f-9060-2cac2b9eb66c
+- name: Joe Parsons
+  role: member
+  person_id: ocd-person/e2f71bb6-832a-46f3-8247-5e2c16685fe1
+- name: Kathie Hess Crouse
+  role: member
+  person_id: ocd-person/0686b8e2-2d6a-4950-b3c3-0dbfe5a6e719
+- name: Lori Dittman
+  role: member
+  person_id: ocd-person/3f45442d-ffd9-4566-a661-42efa25f8e18
+- name: Mike Hornby
+  role: member
+  person_id: ocd-person/b76899a3-5189-495c-af2f-9ca8a4e8036e
+- name: Mike Pushkin
+  role: member
+  person_id: ocd-person/1a97b137-218f-43cc-a24f-d806c6ac9fd2
+other_names:
+- name: House Committee on Education
+- name: House Education
+- name: House Education Committee

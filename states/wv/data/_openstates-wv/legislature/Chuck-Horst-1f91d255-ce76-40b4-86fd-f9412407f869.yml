@@ -1,0 +1,40 @@
+id: ocd-person/1f91d255-ce76-40b4-86fd-f9412407f869
+name: Chuck Horst
+given_name: Chuck
+family_name: Horst
+birth_date: 1958-09-20
+gender: Male
+email: charles.horst@wvhouse.gov
+image: http://www.wvlegislature.gov/images/members/2023/house/horst_chuck.jpg
+party:
+- name: Republican
+roles:
+- start_date: 2022-12-01
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '95'
+- start_date: 2020-12-01
+  end_date: 2022-11-30
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '62'
+offices:
+- classification: capitol
+  address: State Capitol Room 202E, Complex, Building 1 1900 Kanawha Blvd. East, Charleston,
+    WV 25305
+  voice: 304-340-3148
+links:
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Horst
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Horst
+other_names:
+- name: C. Horst
+- name: C.K. Horst
+- name: Horst, C
+- name: Horst, C.
+sources:
+- url: https://ballotpedia.org/Charles_Horst_Sr.
+- url: https://en.wikipedia.org/wiki/Chuck_Horst
+- url: https://justfacts.votesmart.org/candidate/biography/190638/charles-horst-sr
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Horst
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Horst
+- url: https://www.wvlegislature.gov/House/roster.cfm

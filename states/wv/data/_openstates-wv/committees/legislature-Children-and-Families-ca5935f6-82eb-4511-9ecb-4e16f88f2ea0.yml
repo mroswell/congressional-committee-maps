@@ -1,0 +1,44 @@
+id: ocd-organization/ca5935f6-82eb-4511-9ecb-4e16f88f2ea0
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Children and Families
+chamber: legislature
+sources:
+- url: https://www.wvlegislature.gov/committees/interims/committee.cfm?abb=jcch
+links:
+- url: https://www.wvlegislature.gov/committees/interims/committee.cfm?abb=jcch
+members:
+- name: Adam Burkhammer
+  role: chair
+  person_id: ocd-person/76544899-58ec-4065-a3e8-4a4d8a12b4eb
+- name: Vince Deeds
+  role: chair
+  person_id: ocd-person/147a2b54-846b-4fec-b394-be4b50827f5f
+- name: Amy Grady
+  role: member
+  person_id: ocd-person/57c08164-a673-4269-84d9-6017e740eaac
+- name: Eric Tarr
+  role: member
+  person_id: ocd-person/18d03332-9bd9-4070-9101-6cf93ab2105e
+- name: George Miller
+  role: member
+  person_id: ocd-person/5bb7ff93-88f4-42ec-ba11-6921dead66a1
+- name: Jonathan Pinson
+  role: member
+  person_id: ocd-person/a71cd621-aa1e-4338-b0bd-ca9f7a03f667
+- name: Kayla Young
+  role: member
+  person_id: ocd-person/3317959e-9fbd-40dc-aa7a-0f0a9cc06c3f
+- name: Margitta Mazzocchi
+  role: member
+  person_id: ocd-person/92599af8-32f7-4aa4-bab2-8c7b461f54a5
+- name: Mike Azinger
+  role: member
+  person_id: ocd-person/8fe81e26-b0ce-4349-a3e3-91d25247b980
+- name: Rollan Roberts
+  role: member
+  person_id: ocd-person/e0166da1-e7d4-42ed-bf99-fe2a9cd3e82e
+other_names:
+- name: Joint Children and Families
+- name: Joint Children and Families Committee
+- name: Joint Committee on Children and Families

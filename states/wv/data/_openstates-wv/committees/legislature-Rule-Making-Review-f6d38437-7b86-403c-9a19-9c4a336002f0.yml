@@ -1,0 +1,50 @@
+id: ocd-organization/f6d38437-7b86-403c-9a19-9c4a336002f0
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Rule-Making Review
+chamber: legislature
+sources:
+- url: https://www.wvlegislature.gov/committees/interims/committee.cfm?abb=rmr
+links:
+- url: https://www.wvlegislature.gov/committees/interims/committee.cfm?abb=rmr
+members:
+- name: Jonathan Kyle
+  role: chair
+  person_id: ocd-person/e83c168f-6725-47ea-ac8d-7dbadc6736c7
+- name: Patricia Rucker
+  role: chair
+  person_id: ocd-person/61c66718-ebd4-4ded-827d-14b21ed01b0a
+- name: Randy Smith
+  role: ex officio
+  person_id: ocd-person/28321ca7-5b8c-4b1a-9a85-2ae30e52045b
+- name: Roger Hanshaw
+  role: ex officio
+  person_id: ocd-person/a5fb80fa-41db-4bb7-8d0c-9f643b029b86
+- name: Brian Helton
+  role: member
+  person_id: ocd-person/be5e24ac-6372-4364-a9b0-2e9b33a1a234
+- name: Darren Thorne
+  role: member
+  person_id: ocd-person/60b7f294-2c42-40ab-ab7d-2a639e5be5e5
+- name: Kayla Young
+  role: member
+  person_id: ocd-person/3317959e-9fbd-40dc-aa7a-0f0a9cc06c3f
+- name: Mark Maynard
+  role: member
+  person_id: ocd-person/e98e90d4-7e6d-47e0-b837-6f5f8b492d9c
+- name: Mike Hornby
+  role: member
+  person_id: ocd-person/b76899a3-5189-495c-af2f-9ca8a4e8036e
+- name: Patrick Martin
+  role: member
+  person_id: ocd-person/69547a9d-4e96-4ea8-94eb-528e40d5d004
+- name: Sarah Drennan
+  role: member
+  person_id: ocd-person/003871b4-bf51-4bba-bacc-bf1ead7a9947
+- name: Tristan Leavitt
+  role: member
+  person_id: ocd-person/8b2ff1b1-618d-47c4-8b20-8388c53eb412
+other_names:
+- name: Joint Committee on Rule-Making Review
+- name: Joint Rule-Making Review
+- name: Joint Rule-Making Review Committee

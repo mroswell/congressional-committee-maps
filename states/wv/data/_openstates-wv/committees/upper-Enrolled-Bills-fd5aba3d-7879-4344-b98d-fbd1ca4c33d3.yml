@@ -1,0 +1,33 @@
+id: ocd-organization/fd5aba3d-7879-4344-b98d-fbd1ca4c33d3
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Enrolled Bills
+chamber: upper
+sources:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=enb
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=enrb
+  note: Committee detail page
+links:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=enb
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=enrb
+  note: homepage
+members:
+- name: Jack Woodrum
+  role: chair
+  person_id: ocd-person/b4df4940-ac0e-4e1a-ba3c-940d604b4ad2
+- name: Scott Fuller
+  role: vice chair
+  person_id: ocd-person/7a94bf35-24ea-49ba-bf09-b53c1465ffa7
+- name: Glenn Jeffries
+  role: member
+  person_id: ocd-person/de2f5e4b-192a-463d-91b0-73f212e8f953
+- name: Mark Maynard
+  role: member
+  person_id: ocd-person/e98e90d4-7e6d-47e0-b837-6f5f8b492d9c
+- name: Rollan Roberts
+  role: member
+  person_id: ocd-person/e0166da1-e7d4-42ed-bf99-fe2a9cd3e82e
+other_names:
+- name: Senate Committee on Enrolled Bills
+- name: Senate Enrolled Bills
+- name: Senate Enrolled Bills Committee

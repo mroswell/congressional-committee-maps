@@ -1,0 +1,42 @@
+id: ocd-person/92599af8-32f7-4aa4-bab2-8c7b461f54a5
+name: Margitta Mazzocchi
+given_name: Margitta
+family_name: Mazzocchi
+gender: Female
+email: margitta.mazzocchi@wvhouse.gov
+image: https://www.wvlegislature.gov/images/members/2025/house/mazzocchi_margitta.jpg
+party:
+- name: Republican
+roles:
+- start_date: 2022-12-01
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '31'
+- start_date: 2020-12-01
+  end_date: 2022-11-30
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '24'
+offices:
+- classification: capitol
+  address: State Capitol Room 227E, Complex, Building 1 1900 Kanawha Blvd. East, Charleston,
+    WV 25305
+  voice: 304-340-3174
+- classification: district
+  address: WV
+  voice: 304-785-1465
+links:
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Mazzocchi
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Mazzocchi
+other_names:
+- name: M. Mazzocchi
+- name: Mazzocchi, M
+- name: Mazzocchi, M.
+sources:
+- url: https://ballotpedia.org/Margitta_Mazzocchi
+- url: https://en.wikipedia.org/wiki/Margitta_Mazzocchi
+- url: https://justfacts.votesmart.org/candidate/190477/margitta-mazzocchi
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Mazzocchi
+- url: https://www.linkedin.com/in/margitta-mazzocchi-4897b530
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Mazzocchi
+- url: https://www.wvlegislature.gov/House/roster.cfm

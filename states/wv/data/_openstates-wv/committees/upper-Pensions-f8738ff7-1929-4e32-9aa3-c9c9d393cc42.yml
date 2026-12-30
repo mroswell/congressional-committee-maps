@@ -1,0 +1,34 @@
+id: ocd-organization/f8738ff7-1929-4e32-9aa3-c9c9d393cc42
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Pensions
+chamber: upper
+sources:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=pen
+  note: Committee detail page
+links:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=pen
+  note: homepage
+members:
+- name: Bill Hamilton
+  role: member
+  person_id: ocd-person/8bd21671-34c1-4ba3-aced-0dcaa110029c
+- name: Darren Thorne
+  role: member
+  person_id: ocd-person/60b7f294-2c42-40ab-ab7d-2a639e5be5e5
+- name: Eric Tarr
+  role: member
+  person_id: ocd-person/18d03332-9bd9-4070-9101-6cf93ab2105e
+- name: Jason Barrett
+  role: member
+  person_id: ocd-person/bcbe03de-3df0-4c07-8973-0304dafa2cb8
+- name: Tom Takubo
+  role: member
+  person_id: ocd-person/c6a91d2b-9230-4d3e-a3d0-c3844ad9e985
+- name: Tom Willis
+  role: member
+  person_id: ocd-person/da86ac6a-5d19-472e-80a0-8b8595cb3054
+other_names:
+- name: Senate Committee on Pensions
+- name: Senate Pensions
+- name: Senate Pensions Committee

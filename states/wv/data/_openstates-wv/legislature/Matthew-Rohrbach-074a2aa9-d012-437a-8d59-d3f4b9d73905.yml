@@ -1,0 +1,51 @@
+id: ocd-person/074a2aa9-d012-437a-8d59-d3f4b9d73905
+name: Matthew Rohrbach
+given_name: Matthew
+family_name: Rohrbach
+birth_date: 1959-05-12
+gender: Male
+email: matthew.rohrbach@wvhouse.gov
+image: http://www.wvlegislature.gov/images/members/2023/house/rohrbach_matthew.jpg
+party:
+- name: Republican
+roles:
+- start_date: 2022-12-01
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '26'
+- start_date: 2014-12-01
+  end_date: 2022-11-30
+  type: lower
+  jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+  district: '17'
+offices:
+- classification: capitol
+  address: State Capitol Room 242M, Complex, Building 1 1900 Kanawha Blvd. East, Charleston,
+    WV 25305
+  voice: 304-340-3221
+- classification: district
+  address: 25 Kensington Lane, Huntington, WV 25705
+  voice: 304-563-9040
+links:
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Rohrbach
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Rohrbach
+  note: homepage
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate+Rohrbach
+other_names:
+- name: M. Rohrbach
+- name: Rohrbach, M
+- name: Rohrbach, M.
+other_identifiers:
+- scheme: legacy_openstates
+  identifier: WVL000323
+sources:
+- url: https://ballotpedia.org/Matthew_Rohrbach
+- url: https://en.wikipedia.org/wiki/Matthew_Rohrbach
+- url: https://justfacts.votesmart.org/candidate/148431/matthew-rohrbach
+- url: https://www.legis.state.wv.us/House/lawmaker.cfm?member=Delegate+Rohrbach
+- url: https://www.linkedin.com/in/matthew-rohrbach-10337492
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate%20Rohrbach
+- url: https://www.wvlegislature.gov/House/lawmaker.cfm?member=Delegate+Rohrbach
+- url: https://www.wvlegislature.gov/House/roster.cfm
+extras:
+  title: Deputy Speaker

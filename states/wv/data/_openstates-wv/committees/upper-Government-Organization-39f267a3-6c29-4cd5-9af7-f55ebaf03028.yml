@@ -1,0 +1,57 @@
+id: ocd-organization/39f267a3-6c29-4cd5-9af7-f55ebaf03028
+jurisdiction: ocd-jurisdiction/country:us/state:wv/government
+classification: committee
+name: Government Organization
+chamber: upper
+sources:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=gov
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=govo
+  note: Government Organization committee url
+links:
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=gov
+- url: https://www.wvlegislature.gov/committees/senate/SenateCommittee.cfm?Chart=govo
+  note: homepage
+members:
+- name: Robbie Morris
+  role: chair
+  person_id: ocd-person/86c70f70-4fc9-43f3-bd70-632d3a8f023b
+- name: Jack Woodrum
+  role: vice chair
+  person_id: ocd-person/b4df4940-ac0e-4e1a-ba3c-940d604b4ad2
+- name: Bill Hamilton
+  role: member
+  person_id: ocd-person/8bd21671-34c1-4ba3-aced-0dcaa110029c
+- name: Brian Helton
+  role: member
+  person_id: ocd-person/be5e24ac-6372-4364-a9b0-2e9b33a1a234
+- name: Chris Rose
+  role: member
+  person_id: ocd-person/9c82f11d-28f2-4167-b10c-26815533f73a
+- name: Darren Thorne
+  role: member
+  person_id: ocd-person/60b7f294-2c42-40ab-ab7d-2a639e5be5e5
+- name: Glenn Jeffries
+  role: member
+  person_id: ocd-person/de2f5e4b-192a-463d-91b0-73f212e8f953
+- name: Jason Barrett
+  role: member
+  person_id: ocd-person/bcbe03de-3df0-4c07-8973-0304dafa2cb8
+- name: Mark Maynard
+  role: member
+  person_id: ocd-person/e98e90d4-7e6d-47e0-b837-6f5f8b492d9c
+- name: Patricia Rucker
+  role: member
+  person_id: ocd-person/61c66718-ebd4-4ded-827d-14b21ed01b0a
+- name: Rupie Phillips
+  role: member
+  person_id: ocd-person/c1187148-471e-4bdc-acf5-16fa0d5d998e
+- name: Ryan Weld
+  role: member
+  person_id: ocd-person/680aa2ce-6408-4047-a36b-0b3badc82851
+- name: Zack Maynard
+  role: member
+  person_id: ocd-person/1039d280-ca07-4923-a501-408c5f7703dc
+other_names:
+- name: Senate Committee on Government Organization
+- name: Senate Government Organization
+- name: Senate Government Organization Committee
