@@ -97,6 +97,7 @@ function bucketAndShow(chamber) {
   }
   showChamber(chamber).setStyle(styleDistrict);
   syncChamberToggles(chamber);
+  syncUrl();
 }
 
 // Keep both House/Senate toggles (the map control + the sidebar one) showing
@@ -105,6 +106,56 @@ function syncChamberToggles(chamber) {
   if (chamberToggle) chamberToggle.setActive(chamber);
   document.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
     b.classList.toggle("active", b.dataset.ch === chamber));
+}
+
+/* ---------- permalinks ---------------------------------------------------- */
+
+const slugify = (s) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// The chambers a committee draws members from (house/senate — joint has both).
+function committeeChambers(committeeId) {
+  const set = new Set();
+  for (const entry of state.membership[committeeId] || []) {
+    const m = state.members[entry.bioguide];
+    if (m && m.chamber) set.add(m.chamber);
+  }
+  return set;
+}
+
+// Reflect the current selection in a shareable URL:
+//   ?type=<house|senate|joint>&committee=<name-slug>[&map=<house|senate>]
+// `type` names the pill (house, senate, or joint & interim); `map` is only
+// added for joint committees, to remember which chamber's map is showing.
+function syncUrl() {
+  const c = state.committees.find((x) => x.id === state.currentCommittee);
+  if (!c) {
+    history.replaceState(null, "", location.pathname);
+    return;
+  }
+  const p = new URLSearchParams();
+  p.set("type", c.type);
+  p.set("committee", slugify(c.name));
+  const ch = committeeChambers(c.id);
+  if (ch.has("house") && ch.has("senate")) p.set("map", state.shownChamber);
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+// Select the committee named by the current URL, if any. Returns true if it
+// matched and was drawn.
+function restoreFromUrl() {
+  const p = new URLSearchParams(location.search);
+  const type = p.get("type");
+  const slug = p.get("committee");
+  if (!type || !slug) return false;
+  const c = state.committees.find(
+    (x) => x.type === type && slugify(x.name) === slug
+  );
+  if (!c) return false;
+  selectCommittee(c.id);
+  const mapCh = p.get("map");
+  if (mapCh === "house" || mapCh === "senate") bucketAndShow(mapCh);
+  return true;
 }
 
 function drawCommittee(committeeId) {
@@ -445,11 +496,7 @@ function wireChamberMenus() {
       const a = e.target.closest("a[data-committee]");
       if (!a) return;
       e.preventDefault();
-      const id = a.dataset.committee;
-      state.currentCommittee = id;
-      renderDetail(null);
-      populateSubcommitteeSelect(id);
-      drawCommittee(id);
+      selectCommittee(a.dataset.committee);
       closeMenus();
     });
   }
@@ -457,6 +504,15 @@ function wireChamberMenus() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeMenus();
   });
+}
+
+// Select a committee: clear detail, refresh subcommittees, draw its map (which
+// also updates the permalink). Shared by menu clicks and URL restore.
+function selectCommittee(id) {
+  state.currentCommittee = id;
+  renderDetail(null);
+  populateSubcommitteeSelect(id);
+  drawCommittee(id);
 }
 
 function populateSubcommitteeSelect(committeeId) {
@@ -544,6 +600,9 @@ async function init() {
     renderDetail(null);
     drawCommittee(subId || state.currentCommittee);
   });
+
+  // Open directly to a committee if the URL names one (shareable permalink).
+  restoreFromUrl();
 }
 
 init();
