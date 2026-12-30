@@ -45,13 +45,13 @@ function partyColor(members) {
 
 // Unselected districts: semi-opaque white (reads clean on either basemap,
 // still lets the street map hint through).
-const faintDistrict = { fillColor: "#fff", fillOpacity: 0.55, weight: 1, color: "#8d949d", opacity: 1 };
+const faintDistrict = { fillColor: "#fff", fillOpacity: 0.45, weight: 1, color: "#8d949d", opacity: 1 };
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
 function coloredStyle(members) {
   return {
     fillColor: partyColor(members),
-    fillOpacity: 0.72,
+    fillOpacity: 0.62,
     weight: 1,
     color: "#fff",
     opacity: 1,
@@ -439,10 +439,11 @@ async function init() {
 
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
   const wvBounds = districtLayer.getBounds();
-  map.fitBounds(wvBounds, { padding: [6, 6] }); // whole state, tightly
-  // re-fit once the layout has settled, so the state fills rather than sitting
-  // small in an oversized container
-  setTimeout(() => { map.invalidateSize(); map.fitBounds(wvBounds, { padding: [6, 6] }); }, 150);
+  // Fit the state, then zoom one level tighter so the main body is larger (the
+  // panhandle tips extend just past the edges — pan to see them).
+  const fitWV = () => { map.fitBounds(wvBounds, { padding: [6, 6] }); map.zoomIn(1, { animate: false }); };
+  fitWV();
+  setTimeout(() => { map.invalidateSize(); fitWV(); }, 150);
 
   info = buildInfoControl();
   info.addTo(map);
