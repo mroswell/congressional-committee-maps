@@ -45,7 +45,7 @@ function partyColor(members) {
 
 // Unselected districts: semi-opaque white (reads clean on either basemap,
 // still lets the street map hint through).
-const faintDistrict = { fillColor: "#fff", fillOpacity: 0.7, weight: 1, color: "#8d949d", opacity: 1 };
+const faintDistrict = { fillColor: "#fff", fillOpacity: 0.55, weight: 1, color: "#8d949d", opacity: 1 };
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
 function coloredStyle(members) {
@@ -434,7 +434,8 @@ async function init() {
     { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
   );
   lightBase.addTo(map); // default
-  L.control.layers({ Light: lightBase, Streets: streetBase }, null, { position: "topright" }).addTo(map);
+  L.control.layers({ Light: lightBase, Streets: streetBase }, null,
+    { position: "topright", collapsed: false }).addTo(map);
 
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
   const wvBounds = districtLayer.getBounds();

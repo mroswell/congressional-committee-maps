@@ -190,8 +190,9 @@ main {
 .headshot {
   flex: none;
   width: 92px;
-  aspect-ratio: 225 / 275;
+  aspect-ratio: 2 / 3; /* matches the WV legislature photos (333x500) — no crop */
   object-fit: cover;
+  object-position: top center; /* if a photo differs, keep the head, crop the bottom */
   border-radius: 6px;
   background: #e8eaed;
   border: 1px solid var(--line);
