@@ -439,9 +439,13 @@ async function init() {
 
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
   const wvBounds = districtLayer.getBounds();
-  // Fit the state, then zoom one level tighter so the main body is larger (the
-  // panhandle tips extend just past the edges — pan to see them).
-  const fitWV = () => { map.fitBounds(wvBounds, { padding: [6, 6] }); map.zoomIn(1, { animate: false }); };
+  // Zoom one level tighter than the exact fit so the main body is larger (the
+  // panhandle tips extend just past the edges — pan to see them). Set it in one
+  // shot with no animation, so nothing snaps back.
+  const fitWV = () => {
+    const z = map.getBoundsZoom(wvBounds, false, L.point(6, 6));
+    map.setView(wvBounds.getCenter(), Math.min(z + 1, map.getMaxZoom()), { animate: false });
+  };
   fitWV();
   setTimeout(() => { map.invalidateSize(); fitWV(); }, 150);
 
