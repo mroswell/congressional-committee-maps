@@ -200,7 +200,13 @@ main {
 .detail-sub { color: var(--muted); font-size: 0.86rem; margin: 0; }
 .detail-rows { font-size: 0.86rem; margin: 0 0 8px; }
 .detail-rows div { margin: 1px 0; }
-.detail-links a { font-size: 0.82rem; margin-right: 10px; white-space: nowrap; }
+.detail-official { font-size: 0.82rem; margin: 2px 0 7px; }
+.detail-official a, .detail-official a:visited { color: var(--blue); text-decoration: none; }
+.detail-official a:hover { text-decoration: underline; }
+.detail-social { display: flex; align-items: center; gap: 12px; }
+.detail-social a.soc { display: inline-flex; line-height: 0; opacity: 0.92; }
+.detail-social a.soc:hover { opacity: 1; }
+.detail-social svg { display: block; }
 .party-pill { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 0.72rem; font-weight: 650; color: #fff; }
 .party-pill.D { background: var(--blue); }
 .party-pill.R { background: var(--red); }
