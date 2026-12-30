@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>West Virginia House — Committee Maps</title>
+  <title>West Virginia — Committee Maps</title>
   <meta name="description" content="Interactive maps of West Virginia House of Delegates committee membership, colored by party." />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -12,12 +12,16 @@
 </head>
 <body>
   <header>
-    <h1>West Virginia House — Committee Maps</h1>
+    <h1>West Virginia — Committee Maps</h1>
     <div class="controls">
       <div class="chamber-bar">
         <div class="chamber">
           <button type="button" class="fbtn" id="btn-house" aria-haspopup="true" aria-expanded="false">House Committees <span class="raq">&raquo;</span></button>
           <ul class="fdrop" id="menu-house" hidden></ul>
+        </div>
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-senate" aria-haspopup="true" aria-expanded="false">Senate Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-senate" hidden></ul>
         </div>
         <div class="chamber">
           <button type="button" class="fbtn" id="btn-joint" aria-haspopup="true" aria-expanded="false">Joint &amp; Interim <span class="raq">&raquo;</span></button>

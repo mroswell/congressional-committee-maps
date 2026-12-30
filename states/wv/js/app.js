@@ -18,7 +18,7 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, districtLayer, info;
+let map, houseLayer, senateLayer, info;
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -70,36 +70,38 @@ function styleState(feature) {
 /* ---------- the main action: draw a committee ---------------------------- */
 
 function membersFor(feature) {
-  return feature.properties.DISTRICT
-    ? state.districtMembers[feature.properties.DISTRICT]
-    : state.stateMembers[feature.properties.STATE];
+  return state.districtMembers[feature.properties.DISTRICT];
+}
+
+// Show the district geography for one chamber, hide the other.
+function showChamber(chamber) {
+  const [on, off] = chamber === "senate" ? [senateLayer, houseLayer] : [houseLayer, senateLayer];
+  if (map.hasLayer(off)) map.removeLayer(off);
+  if (!map.hasLayer(on)) on.addTo(map);
+  return on;
 }
 
 function drawCommittee(committeeId) {
   const roster = state.membership[committeeId] || [];
+  const committee = state.committees.find((c) => c.id === committeeId);
+  // Senate committee -> color Senate districts; House or Joint -> House districts.
+  const chamber = committee && committee.type === "senate" ? "senate" : "house";
 
-  // Reset the member buckets, then place each roster member on its seat.
+  // Bucket the members of the shown chamber onto their districts (a Senate
+  // district can hold 2 senators -> the fill blends/deepens accordingly).
   state.districtMembers = {};
-  state.stateMembers = {};
-
   const resolved = []; // roster entries joined to full member records
   for (const entry of roster) {
     const m = state.members[entry.bioguide];
     if (!m) continue;
-    const member = { ...m, rank: entry.rank, roleTitle: entry.title, side: entry.side };
+    const member = { ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side };
     resolved.push(member);
-    if (member.chamber === "house") {
-      const key = member.state + member.district;
-      (state.districtMembers[key] ||= []).push(member);
-    } else {
-      (state.stateMembers[member.state] ||= []).push(member);
+    if (member.chamber === chamber) {
+      (state.districtMembers[member.state + member.district] ||= []).push(member);
     }
   }
 
-  // House-only MVP: color the House districts by each district's member(s).
-  // (Senate members, if any, still appear in the roster but have no map layer.)
-  districtLayer.setStyle(styleDistrict);
-
+  showChamber(chamber).setStyle(styleDistrict);
   renderCommitteeList(committeeId, resolved);
 }
 
@@ -317,8 +319,7 @@ function buildChamberMenus() {
   }
 }
 
-// House MVP: only committees that have House members color the House map.
-const CHAMBERS = ["house", "joint"];
+const CHAMBERS = ["house", "senate", "joint"];
 
 function closeMenus() {
   for (const type of CHAMBERS) {
@@ -401,21 +402,22 @@ function populateSubcommitteeSelect(committeeId) {
 
 /* ---------- bootstrap ----------------------------------------------------- */
 
-// The district geometry ships as TopoJSON (compact — shared borders stored
-// once). Decode it to a GeoJSON FeatureCollection that L.geoJSON can draw.
-async function fetchDistrictsTopo() {
-  const topo = await fetch("data/districts.topo.json").then((r) => r.json());
+// District geometry ships as TopoJSON (compact — shared borders stored once).
+// Decode a file to a GeoJSON FeatureCollection that L.geoJSON can draw.
+async function fetchTopo(file) {
+  const topo = await fetch(file).then((r) => r.json());
   const obj = topo.objects[Object.keys(topo.objects)[0]];
   return topojson.feature(topo, obj);
 }
 
 async function init() {
   const base = "data/";
-  const [committees, membership, members, districts] = await Promise.all([
+  const [committees, membership, members, houseGeo, senateGeo] = await Promise.all([
     fetch(base + "committees.json").then((r) => r.json()),
     fetch(base + "membership.json").then((r) => r.json()),
     fetch(base + "members.json").then((r) => r.json()),
-    fetchDistrictsTopo(), // WV House district geometry (TopoJSON)
+    fetchTopo(base + "districts.topo.json"), // House of Delegates (100)
+    fetchTopo(base + "districts-senate.topo.json"), // Senate (17, 2 each)
   ]);
   state.committees = committees;
   state.membership = membership;
@@ -438,8 +440,9 @@ async function init() {
   L.control.layers({ Light: lightBase, Streets: streetBase }, null,
     { position: "topright", collapsed: false }).addTo(map);
 
-  districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
-  const wvBounds = districtLayer.getBounds();
+  houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
+  senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
+  const wvBounds = houseLayer.getBounds();
   // Zoom one level tighter than the exact fit so the main body is larger (the
   // panhandle tips extend just past the edges — pan to see them). Set it in one
   // shot with no animation, so nothing snaps back.
