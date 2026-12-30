@@ -95,7 +95,6 @@ def build_committees(members):
         with open(f) as fh:
             c = yaml.safe_load(fh)
         resolved = [m for m in (c.get("members") or []) if m.get("person_id") in members]
-        chambers = {members[m["person_id"]]["chamber"] for m in resolved}
         # majority side = plurality party among resolved members
         counts = {}
         for m in resolved:
@@ -112,14 +111,9 @@ def build_committees(members):
                 "roleTitle": role_title(role),
                 "side": "majority" if members[pid]["party"] == majority else "minority",
             })
-        if "house" in chambers and "senate" in chambers:
-            ctype = "joint"
-        elif "senate" in chambers:
-            ctype = "senate"
-        elif "house" in chambers:
-            ctype = "house"
-        else:
-            ctype = "joint"
+        # Classify by the committee's own chamber (authoritative), not by who
+        # happens to sit on it — a House committee may list an ex-officio senator.
+        ctype = {"lower": "house", "upper": "senate"}.get(c.get("chamber"), "joint")
         links = c.get("links", []) or []
         committees.append({
             "id": c["id"], "name": c.get("name", ""), "type": ctype,
