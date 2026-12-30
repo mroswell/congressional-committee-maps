@@ -39,7 +39,7 @@ function partyColor(members) {
   const rgbs = members.map((m) => hexToRgb(COLORS[m.party] || "#6b7280"));
   const avg = [0, 1, 2].map((k) => rgbs.reduce((s, c) => s + c[k], 0) / rgbs.length);
   const depth = Math.min(members.length, 4);
-  const factor = 1 - 0.13 * (depth - 1); // 1→1.0  2→0.87  3→0.74  4+→0.61
+  const factor = 1 - 0.2 * (depth - 1); // 1→1.0  2→0.80  3→0.60  4+→0.40
   return rgbToHex(avg.map((v) => v * factor));
 }
 
@@ -51,7 +51,9 @@ const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d
 function coloredStyle(members) {
   return {
     fillColor: partyColor(members),
-    fillOpacity: 0.62,
+    // Multi-member districts render more opaque so the deeper color isn't
+    // washed out by the transparency single-member districts use.
+    fillOpacity: members.length >= 2 ? 0.85 : 0.62,
     weight: 1,
     color: "#fff",
     opacity: 1,
