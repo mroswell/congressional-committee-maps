@@ -29,8 +29,8 @@ header {
   background: var(--panel);
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 18px 28px;
+  align-items: flex-start; /* keep the title at the top; don't let a taller controls column drag it down */
+  gap: 14px 28px;
 }
 
 h1 {
