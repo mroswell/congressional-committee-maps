@@ -151,6 +151,30 @@ main {
 .panel { margin-bottom: 18px; }
 .hint { color: var(--muted); font-size: 0.9rem; }
 
+/* House/Senate map toggle (top-left over the map, joint committees only) */
+.chamber-toggle {
+  display: flex;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+.chamber-toggle button {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: #fff;
+  border: 0;
+  border-left: 1px solid var(--line);
+  padding: 6px 13px;
+  cursor: pointer;
+}
+.chamber-toggle button:first-child { border-left: 0; }
+.chamber-toggle button:hover { background: #f1f3f5; }
+.chamber-toggle button.active { background: var(--teal-btn); color: #fff; }
+
 /* Map hover info box (top-right over the map) */
 .info {
   padding: 8px 12px;

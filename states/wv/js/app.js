@@ -18,7 +18,7 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, houseLayer, senateLayer, info;
+let map, houseLayer, senateLayer, info, chamberToggle;
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -83,27 +83,41 @@ function showChamber(chamber) {
   return on;
 }
 
-function drawCommittee(committeeId) {
-  const roster = state.membership[committeeId] || [];
-  const committee = state.committees.find((c) => c.id === committeeId);
-  // Senate committee -> color Senate districts; House or Joint -> House districts.
-  const chamber = committee && committee.type === "senate" ? "senate" : "house";
-
-  // Bucket the members of the shown chamber onto their districts (a Senate
-  // district can hold 2 senators -> the fill blends/deepens accordingly).
+// Color one chamber's districts by the current committee's members of that
+// chamber (a Senate district can hold 2 senators -> the fill deepens).
+function bucketAndShow(chamber) {
+  state.shownChamber = chamber;
   state.districtMembers = {};
-  const resolved = []; // roster entries joined to full member records
-  for (const entry of roster) {
+  for (const entry of state.membership[state.currentCommittee] || []) {
     const m = state.members[entry.bioguide];
-    if (!m) continue;
-    const member = { ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side };
-    resolved.push(member);
-    if (member.chamber === chamber) {
-      (state.districtMembers[member.state + member.district] ||= []).push(member);
+    if (m && m.chamber === chamber) {
+      (state.districtMembers[m.state + m.district] ||= [])
+        .push({ ...m, roleTitle: entry.roleTitle, side: entry.side });
     }
   }
-
   showChamber(chamber).setStyle(styleDistrict);
+  if (chamberToggle) chamberToggle.setActive(chamber);
+}
+
+function drawCommittee(committeeId) {
+  state.currentCommittee = committeeId;
+  const committee = state.committees.find((c) => c.id === committeeId);
+
+  // Resolve the full roster (both chambers) for the sidebar.
+  const resolved = [];
+  const chambersPresent = new Set();
+  for (const entry of state.membership[committeeId] || []) {
+    const m = state.members[entry.bioguide];
+    if (!m) continue;
+    resolved.push({ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side });
+    chambersPresent.add(m.chamber);
+  }
+  const isJoint = chambersPresent.has("house") && chambersPresent.has("senate");
+
+  // Default geography: Senate committee -> Senate; otherwise House. Joint
+  // committees get a House/Senate toggle to see both halves.
+  bucketAndShow(committee && committee.type === "senate" ? "senate" : "house");
+  if (chamberToggle) chamberToggle.setVisible(isJoint);
   renderCommitteeList(committeeId, resolved);
 }
 
@@ -289,13 +303,44 @@ function buildInfoControl() {
     }
     this._div.innerHTML = members
       .map((m) => {
-        const where = m.chamber === "house"
-          ? `${m.state}-${m.district || "AL"}`
-          : m.state;
+        const where = `${m.state}-${m.district || "AL"}`;
         const role = m.roleTitle ? `, ${m.roleTitle}` : "";
         return `<div><span class="nm">${m.full}</span> (${m.party}-${where})${role}</div>`;
       })
       .join("");
+  };
+  return ctl;
+}
+
+// House/Senate map toggle (top-left). A joint committee has members in both
+// chambers but each chamber lives on its own geography, so we let the user
+// flip which half of the committee the map colors. Hidden for single-chamber
+// committees, where there's only one geography to show.
+function buildChamberToggle() {
+  const ctl = L.control({ position: "topleft" });
+  ctl._visible = false;
+  ctl.onAdd = function () {
+    const div = L.DomUtil.create("div", "chamber-toggle");
+    div.innerHTML =
+      '<button type="button" data-ch="house">House</button>' +
+      '<button type="button" data-ch="senate">Senate</button>';
+    L.DomEvent.disableClickPropagation(div);
+    div.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => bucketAndShow(b.dataset.ch))
+    );
+    this._div = div;
+    div.style.display = this._visible ? "" : "none";
+    return div;
+  };
+  ctl.setVisible = function (on) {
+    this._visible = on;
+    if (this._div) this._div.style.display = on ? "" : "none";
+  };
+  ctl.setActive = function (chamber) {
+    if (!this._div) return;
+    this._div.querySelectorAll("button").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ch === chamber)
+    );
   };
   return ctl;
 }
@@ -457,6 +502,9 @@ async function init() {
 
   info = buildInfoControl();
   info.addTo(map);
+
+  chamberToggle = buildChamberToggle();
+  chamberToggle.addTo(map);
 
   buildChamberMenus();
   wireChamberMenus();
