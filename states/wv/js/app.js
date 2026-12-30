@@ -46,10 +46,14 @@ function partyColor(members) {
 const faintDistrict = { fillOpacity: 0, weight: 1, color: "#8d949d", opacity: 1 };
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
+// Fill opacity for colored districts — lowered over the street basemap so roads
+// show through (set in init's basemap switcher).
+let colorFillOpacity = 0.72;
+
 function coloredStyle(members) {
   return {
     fillColor: partyColor(members),
-    fillOpacity: 0.72,
+    fillOpacity: colorFillOpacity,
     weight: 1,
     color: "#fff",
     opacity: 1,
@@ -418,21 +422,30 @@ async function init() {
   state.membership = membership;
   state.members = members;
 
-  map = L.map("map", {
-    minZoom: 6,
-    maxZoom: 12,
-  }).setView([38.9, -80.3], 7); // West Virginia
+  map = L.map("map", { minZoom: 6, maxZoom: 16 });
 
-  // Light basemap: a muted gray canvas so land/water read faintly beneath the
-  // colored polygons (and show through where districts/states clip the water).
-  // Esri's World Light Gray is free and needs no API key (CARTO's public
-  // Positron tiles now watermark "API KEY REQUIRED").
-  L.tileLayer(
+  // Two basemaps the user can switch between (picker, top-right):
+  //  - Light: Esri's muted gray canvas (default), free, no API key.
+  //  - Streets: OpenStreetMap.
+  const lightBase = L.tileLayer(
     "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
     { maxZoom: 16, attribution: "Tiles &copy; Esri" }
-  ).addTo(map);
+  );
+  const streetBase = L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
+  );
+  lightBase.addTo(map); // default
+  L.control.layers({ Light: lightBase, Streets: streetBase }, null, { position: "topright" }).addTo(map);
+
+  // Over the street map, make the party fills translucent so roads show through.
+  map.on("baselayerchange", (e) => {
+    colorFillOpacity = e.name === "Streets" ? 0.5 : 0.72;
+    if (districtLayer) districtLayer.setStyle(styleDistrict);
+  });
 
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
+  map.fitBounds(districtLayer.getBounds(), { padding: [10, 10] }); // whole state in view
 
   info = buildInfoControl();
   info.addTo(map);
