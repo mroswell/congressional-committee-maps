@@ -96,7 +96,15 @@ function bucketAndShow(chamber) {
     }
   }
   showChamber(chamber).setStyle(styleDistrict);
+  syncChamberToggles(chamber);
+}
+
+// Keep both House/Senate toggles (the map control + the sidebar one) showing
+// which chamber the map is currently displaying.
+function syncChamberToggles(chamber) {
   if (chamberToggle) chamberToggle.setActive(chamber);
+  document.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.ch === chamber));
 }
 
 function drawCommittee(committeeId) {
@@ -149,7 +157,7 @@ function renderCommitteeList(committeeId, members) {
   const el = document.getElementById("committee-list");
 
   const li = (m) => {
-    const where = m.chamber === "house" ? `${m.state}-${m.district || "AL"}` : m.state;
+    const where = `${m.state}-${m.district || "AL"}`;
     const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
     return `<li>
       <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
@@ -182,15 +190,37 @@ function renderCommitteeList(committeeId, members) {
     ? ` <a class="cx-link" href="${url}" target="_blank" rel="noopener" title="Committee page" aria-label="Committee page">🔗</a>`
     : "";
 
+  // Joint committees span both chambers (each on its own map), so offer the
+  // same House/Senate toggle here in the panel as on the map.
+  const chambers = new Set(members.map((m) => m.chamber));
+  const isJoint = chambers.has("house") && chambers.has("senate");
+  const toggleHtml = isJoint
+    ? `<div class="map-chamber">
+         <span class="map-chamber-label">Map</span>
+         <div class="chamber-toggle sidebar-toggle" role="group" aria-label="Map chamber">
+           <button type="button" data-ch="house">House</button>
+           <button type="button" data-ch="senate">Senate</button>
+         </div>
+       </div>`
+    : "";
+
   el.innerHTML = `
     <h2 class="cx-name">${name}${pageLink}</h2>
     <p class="cx-count">${members.length} members</p>
+    ${toggleHtml}
     <ul class="roster">${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}</ul>`;
+
+  el.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
+    b.addEventListener("click", () => bucketAndShow(b.dataset.ch)));
+  syncChamberToggles(state.shownChamber);
 
   el.querySelectorAll("a.member[data-bioguide]").forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const m = members.find((x) => x.bioguide === a.dataset.bioguide);
+      // On a joint committee, clicking a member whose chamber isn't the one on
+      // the map flips the map to that chamber so their district is visible.
+      if (m && m.chamber && m.chamber !== state.shownChamber) bucketAndShow(m.chamber);
       renderDetail([m]);
     });
   });
