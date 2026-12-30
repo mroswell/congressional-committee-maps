@@ -43,17 +43,15 @@ function partyColor(members) {
   return rgbToHex(avg.map((v) => v * factor));
 }
 
-const faintDistrict = { fillOpacity: 0, weight: 1, color: "#8d949d", opacity: 1 };
+// Unselected districts: semi-opaque white (reads clean on either basemap,
+// still lets the street map hint through).
+const faintDistrict = { fillColor: "#fff", fillOpacity: 0.7, weight: 1, color: "#8d949d", opacity: 1 };
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
-
-// Fill opacity for colored districts — lowered over the street basemap so roads
-// show through (set in init's basemap switcher).
-let colorFillOpacity = 0.72;
 
 function coloredStyle(members) {
   return {
     fillColor: partyColor(members),
-    fillOpacity: colorFillOpacity,
+    fillOpacity: 0.72,
     weight: 1,
     color: "#fff",
     opacity: 1,
@@ -438,14 +436,12 @@ async function init() {
   lightBase.addTo(map); // default
   L.control.layers({ Light: lightBase, Streets: streetBase }, null, { position: "topright" }).addTo(map);
 
-  // Over the street map, make the party fills translucent so roads show through.
-  map.on("baselayerchange", (e) => {
-    colorFillOpacity = e.name === "Streets" ? 0.5 : 0.72;
-    if (districtLayer) districtLayer.setStyle(styleDistrict);
-  });
-
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature }).addTo(map);
-  map.fitBounds(districtLayer.getBounds(), { padding: [10, 10] }); // whole state in view
+  const wvBounds = districtLayer.getBounds();
+  map.fitBounds(wvBounds, { padding: [6, 6] }); // whole state, tightly
+  // re-fit once the layout has settled, so the state fills rather than sitting
+  // small in an oversized container
+  setTimeout(() => { map.invalidateSize(); map.fitBounds(wvBounds, { padding: [6, 6] }); }, 150);
 
   info = buildInfoControl();
   info.addTo(map);
