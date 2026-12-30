@@ -215,11 +215,12 @@ function detailCard(m) {
     : `State Senator · District ${m.district}`;
   const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
 
-  // Line 1 — official links (text).
+  // Line 1 — profile links (socials are unavailable for state legislators).
   const official = [];
-  if (m.url) official.push(`<a href="${m.url}" target="_blank" rel="noopener">Website</a>`);
-  if (m.contact_form) official.push(`<a href="${m.contact_form}" target="_blank" rel="noopener">Contact</a>`);
-  if (m.opensecrets) official.push(`<a href="https://www.opensecrets.org/members-of-congress/summary?cid=${m.opensecrets}" target="_blank" rel="noopener">OpenSecrets</a>`);
+  if (m.url) official.push(`<a href="${m.url}" target="_blank" rel="noopener">Legislature page</a>`);
+  if (m.ballotpedia) official.push(`<a href="${m.ballotpedia}" target="_blank" rel="noopener">Ballotpedia</a>`);
+  if (m.votesmart) official.push(`<a href="${m.votesmart}" target="_blank" rel="noopener">VoteSmart</a>`);
+  if (m.wikipedia) official.push(`<a href="${m.wikipedia}" target="_blank" rel="noopener">Wikipedia</a>`);
 
   // Line 2 — socials (brand-colored SVG icons).
   const social = [];

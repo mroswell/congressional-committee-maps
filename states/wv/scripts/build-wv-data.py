@@ -71,6 +71,9 @@ def build_members():
         cap = next((o for o in offices if o.get("classification") == "capitol"),
                    offices[0] if offices else {})
         links = p.get("links", []) or []
+        # Profile/finance links live in sources+links; pull the useful ones.
+        all_urls = [s.get("url", "") for s in links + (p.get("sources") or [])]
+        find = lambda host: next((u for u in all_urls if host in u), "")
         members[p["id"]] = {
             "bioguide": p["id"],
             "first": p.get("given_name", ""),
@@ -84,7 +87,10 @@ def build_members():
             "office": cap.get("address", ""),
             "phone": cap.get("voice", ""),
             "email": p.get("email", ""),
-            "url": links[0]["url"] if links else "",
+            "url": next((l["url"] for l in links if "wvlegislature" in l.get("url", "")), links[0]["url"] if links else ""),
+            "ballotpedia": find("ballotpedia.org"),
+            "votesmart": find("votesmart.org"),
+            "wikipedia": find("wikipedia.org"),
         }
     return members
 
