@@ -24,19 +24,19 @@ if not STATE:
 # South/North Dakota, where A/B are genuine single-member sub-districts.)
 STRIP_SEAT_LETTER = {"id"}
 
-# States whose districts are NAMED, not numbered (Massachusetts: "10th Bristol",
-# "First Essex and Middlesex"). The Census file names them too but differently
-# ("...District" suffix, hyphens vs "and"), so we match on a canonical form and
-# keep the original name for display. The same canon() runs in build-state-geo.
-NAMED = {"ma"}
+# States whose districts are NAMED, not numbered (MA: "10th Bristol", "First
+# Essex and Middlesex"; VT: "Addison-1", "Chittenden Southeast"). The Census
+# file names them too but differently (suffixes like "State House District",
+# "South East" vs "Southeast"), so we match on a canonical form (filler words
+# dropped, then only alphanumerics kept) and keep the original name for display.
+# The same canon() runs in build-state-geo.
+NAMED = {"ma", "vt"}
 
 
 def canon(name):
     n = name.lower()
-    n = re.sub(r"\bdistrict\b", " ", n)   # drop the word "district"
-    n = re.sub(r"\band\b", " ", n)        # drop "and"
-    n = re.sub(r"[^a-z0-9]+", " ", n)     # separators -> space
-    return " ".join(n.split())
+    n = re.sub(r"\b(district|and|state|house|senate|senatorial|representative)\b", " ", n)
+    return re.sub(r"[^a-z0-9]+", "", n)   # keep only alphanumerics (ignore spacing/punct)
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # states/scripts
 DATA = os.path.normpath(os.path.join(HERE, "..", STATE, "data"))

@@ -33,16 +33,14 @@ const DATA = join(DIR, "..", STATE, "data");
 // padded letter senate codes "0A"->"A".
 const normCode = (s) => String(s).replace(/^0+/, "").toUpperCase();
 
-// States whose districts are NAMED (Massachusetts): key on a canonical form of
-// the Census NAMELSAD so it matches OpenStates' names. Must mirror canon() in
+// States whose districts are NAMED (MA, VT): key on a canonical form of the
+// Census NAMELSAD so it matches OpenStates' names. Must mirror canon() in
 // build-state-data.py.
-const NAMED = new Set(["ma"]);
+const NAMED = new Set(["ma", "vt"]);
 const canon = (name) =>
   name.toLowerCase()
-    .replace(/\bdistrict\b/g, " ")
-    .replace(/\band\b/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim().replace(/\s+/g, " ");
+    .replace(/\b(district|and|state|house|senate|senatorial|representative)\b/g, " ")
+    .replace(/[^a-z0-9]+/g, "");
 
 const CHAMBERS = {
   house: { code: "sldl", field: "SLDLST", out: "districts.topo.json" },
