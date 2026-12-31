@@ -28,15 +28,24 @@ const ABBR = ABBR_IN.toUpperCase();
 const DIR = dirname(fileURLToPath(import.meta.url));      // states/scripts
 const DATA = join(DIR, "..", STATE, "data");
 
-const normCode = (s) => {
-  const m = String(s).match(/^0*(\d+)([A-Za-z]*)$/);
-  return m ? m[1] + m[2].toUpperCase() : String(s);
-};
+// Strip leading zeros (all-zero codes are skipped upstream) and uppercase, so
+// the key matches OpenStates: "01A"->"1A", "013"->"13", and Alaska's zero-
+// padded letter senate codes "0A"->"A".
+const normCode = (s) => String(s).replace(/^0+/, "").toUpperCase();
 
 const CHAMBERS = {
   house: { code: "sldl", field: "SLDLST", out: "districts.topo.json" },
   senate: { code: "sldu", field: "SLDUST", out: "districts-senate.topo.json" },
 };
+
+// States whose geometry crosses the antimeridian (Alaska's Aleutians): shift
+// the far-side positive longitudes to continuous negatives (+173 -> -187) so a
+// polygon doesn't draw a band across the whole map.
+const UNWRAP = new Set(["ak"]);
+const unwrap = (coords) =>
+  typeof coords[0] === "number"
+    ? [coords[0] > 0 ? coords[0] - 360 : coords[0], coords[1]]
+    : coords.map(unwrap);
 
 async function buildChamber(name, { code, field, out }) {
   const url = `https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_${FIPS}_${code}_500k.zip`;
@@ -57,6 +66,7 @@ async function buildChamber(name, { code, field, out }) {
     for (const f of raw.features) {
       const cd = f.properties[field];
       if (!cd || /^0+$/.test(String(cd))) { skipped++; continue; }
+      if (UNWRAP.has(STATE) && f.geometry) f.geometry.coordinates = unwrap(f.geometry.coordinates);
       features.push({
         type: "Feature",
         properties: { DISTRICT: ABBR + normCode(cd), STATE: ABBR },

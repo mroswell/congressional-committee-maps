@@ -18,6 +18,10 @@ const CFG = window.STATE_CONFIG || {};
 const LOWER_TITLE = CFG.lowerTitle || "State Representative";
 const UPPER_TITLE = CFG.upperTitle || "State Senator";
 const ZOOM_BOOST = CFG.zoomBoost || 0;
+// Optional explicit initial view for odd-shaped states whose auto-fit looks bad
+// (non-contiguous: Hawaii's spread, Alaska's Aleutians cross the antimeridian):
+//   fit: { center: [lat, lng], zoom: N, minZoom: N }
+const FIT = CFG.fit || null;
 
 const COLORS = { D: "#1a56db", R: "#d32f2f", I: "#00b0a7", mixed: "#84207c" };
 
@@ -633,7 +637,7 @@ async function init() {
   state.membership = membership;
   state.members = members;
 
-  map = L.map("map", { minZoom: 6, maxZoom: 16 });
+  map = L.map("map", { minZoom: (FIT && FIT.minZoom) || 6, maxZoom: 16 });
 
   // Two basemaps the user can switch between (picker, top-right):
   //  - Light: Esri's muted gray canvas (default), free, no API key.
@@ -661,7 +665,9 @@ async function init() {
   const stateBounds = houseLayer.getBounds();
   // Fit the whole state in one shot with no animation, so nothing snaps back.
   // ZOOM_BOOST (config) nudges tighter than the exact fit for compact states.
+  // A FIT override (config) frames odd-shaped states by hand instead.
   const fitState = () => {
+    if (FIT) { map.setView(FIT.center, FIT.zoom, { animate: false }); return; }
     const z = map.getBoundsZoom(stateBounds, false, L.point(6, 6));
     map.setView(stateBounds.getCenter(), Math.min(z + ZOOM_BOOST, map.getMaxZoom()), { animate: false });
   };
