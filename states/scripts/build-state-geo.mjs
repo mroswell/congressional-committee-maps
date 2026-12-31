@@ -33,6 +33,17 @@ const DATA = join(DIR, "..", STATE, "data");
 // padded letter senate codes "0A"->"A".
 const normCode = (s) => String(s).replace(/^0+/, "").toUpperCase();
 
+// States whose districts are NAMED (Massachusetts): key on a canonical form of
+// the Census NAMELSAD so it matches OpenStates' names. Must mirror canon() in
+// build-state-data.py.
+const NAMED = new Set(["ma"]);
+const canon = (name) =>
+  name.toLowerCase()
+    .replace(/\bdistrict\b/g, " ")
+    .replace(/\band\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim().replace(/\s+/g, " ");
+
 const CHAMBERS = {
   house: { code: "sldl", field: "SLDLST", out: "districts.topo.json" },
   senate: { code: "sldu", field: "SLDUST", out: "districts-senate.topo.json" },
@@ -64,12 +75,19 @@ async function buildChamber(name, { code, field, out }) {
     const features = [];
     let skipped = 0;
     for (const f of raw.features) {
-      const cd = f.properties[field];
-      if (!cd || /^0+$/.test(String(cd))) { skipped++; continue; }
+      let key;
+      if (NAMED.has(STATE)) {
+        key = canon(f.properties.NAMELSAD || "");
+        if (!key) { skipped++; continue; }
+      } else {
+        const cd = f.properties[field];
+        if (!cd || /^0+$/.test(String(cd))) { skipped++; continue; }
+        key = normCode(cd);
+      }
       if (UNWRAP.has(STATE) && f.geometry) f.geometry.coordinates = unwrap(f.geometry.coordinates);
       features.push({
         type: "Feature",
-        properties: { DISTRICT: ABBR + normCode(cd), STATE: ABBR },
+        properties: { DISTRICT: ABBR + key, STATE: ABBR },
         geometry: f.geometry,
       });
     }

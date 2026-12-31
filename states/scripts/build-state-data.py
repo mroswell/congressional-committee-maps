@@ -24,6 +24,20 @@ if not STATE:
 # South/North Dakota, where A/B are genuine single-member sub-districts.)
 STRIP_SEAT_LETTER = {"id"}
 
+# States whose districts are NAMED, not numbered (Massachusetts: "10th Bristol",
+# "First Essex and Middlesex"). The Census file names them too but differently
+# ("...District" suffix, hyphens vs "and"), so we match on a canonical form and
+# keep the original name for display. The same canon() runs in build-state-geo.
+NAMED = {"ma"}
+
+
+def canon(name):
+    n = name.lower()
+    n = re.sub(r"\bdistrict\b", " ", n)   # drop the word "district"
+    n = re.sub(r"\band\b", " ", n)        # drop "and"
+    n = re.sub(r"[^a-z0-9]+", " ", n)     # separators -> space
+    return " ".join(n.split())
+
 HERE = os.path.dirname(os.path.abspath(__file__))          # states/scripts
 DATA = os.path.normpath(os.path.join(HERE, "..", STATE, "data"))
 SRC = os.path.join(DATA, "_openstates-" + STATE)
@@ -108,8 +122,12 @@ def build_members():
         find = lambda host: next((u for u in all_urls if host in u), "")
         chamber = CHAMBER.get(role.get("type"), "")
         district = str(role.get("district", ""))
+        district_name = ""  # display override for named-district states
         if STATE in STRIP_SEAT_LETTER and chamber == "house":
             district = re.sub(r"[A-Za-z]+$", "", district)
+        if STATE in NAMED:
+            district_name = district   # keep the readable name for display
+            district = canon(district)  # canonical key matches the geometry
         members[p["id"]] = {
             "bioguide": p["id"],
             "first": p.get("given_name", ""),
@@ -118,6 +136,7 @@ def build_members():
             "party": PARTY.get(party_name, party_name[:1].upper() if party_name else ""),
             "state": ABBR,
             "district": district,
+            "districtName": district_name,
             "chamber": chamber,
             "image": p.get("image", ""),
             "office": cap.get("address", ""),

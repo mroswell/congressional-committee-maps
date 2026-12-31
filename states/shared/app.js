@@ -262,7 +262,7 @@ function renderCommitteeList(committeeId, members) {
   const el = document.getElementById("committee-list");
 
   const li = (m) => {
-    const where = `${m.state}-${m.district || "AL"}`;
+    const where = `${m.state}-${m.districtName || m.district || "AL"}`;
     const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
     return `<li>
       <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
@@ -380,8 +380,8 @@ function socialLink(href, label, icon) {
 
 function detailCard(m) {
   const where = m.chamber === "house"
-    ? `${LOWER_TITLE} · District ${m.district}`
-    : `${UPPER_TITLE} · District ${m.district}`;
+    ? `${LOWER_TITLE} · District ${m.districtName || m.district}`
+    : `${UPPER_TITLE} · District ${m.districtName || m.district}`;
   const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
 
   // Line 1 — profile links (socials are unavailable for state legislators).
@@ -454,7 +454,7 @@ function buildInfoControl() {
     }
     this._div.innerHTML = members
       .map((m) => {
-        const where = `${m.state}-${m.district || "AL"}`;
+        const where = `${m.state}-${m.districtName || m.district || "AL"}`;
         const role = m.roleTitle ? `, ${m.roleTitle}` : "";
         return `<div><span class="nm">${m.full}</span> (${m.party}-${where})${role}</div>`;
       })
