@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+/**
+ * build-state-geo.mjs <abbr> <fips> — Census SLDL/SLDU -> TopoJSON for any state.
+ *
+ * Writes states/<abbr>/data/districts.topo.json (lower) and
+ * districts-senate.topo.json (upper). Each feature is tagged
+ * DISTRICT = "<ABBR>" + the OpenStates-style code (leading zeros stripped,
+ * letter suffix kept) so the keys line up with the member data. 1:500k
+ * cartographic boundaries, simplified ~50% with mapshaper.
+ *
+ * Prereqs on PATH: curl, unzip, ogr2ogr (GDAL), npx (mapshaper).
+ *   node scripts/build-state-geo.mjs md 24
+ */
+import { readFile, writeFile, mkdtemp, rm, mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const [ABBR_IN, FIPS] = process.argv.slice(2);
+if (!ABBR_IN || !FIPS) {
+  console.error("usage: build-state-geo.mjs <abbr> <fips>");
+  process.exit(1);
+}
+const STATE = ABBR_IN.toLowerCase();
+const ABBR = ABBR_IN.toUpperCase();
+
+const DIR = dirname(fileURLToPath(import.meta.url));      // states/scripts
+const DATA = join(DIR, "..", STATE, "data");
+
+const normCode = (s) => {
+  const m = String(s).match(/^0*(\d+)([A-Za-z]*)$/);
+  return m ? m[1] + m[2].toUpperCase() : String(s);
+};
+
+const CHAMBERS = {
+  house: { code: "sldl", field: "SLDLST", out: "districts.topo.json" },
+  senate: { code: "sldu", field: "SLDUST", out: "districts-senate.topo.json" },
+};
+
+async function buildChamber(name, { code, field, out }) {
+  const url = `https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_${FIPS}_${code}_500k.zip`;
+  const shp = `cb_2025_${FIPS}_${code}_500k.shp`;
+  const work = await mkdtemp(join(tmpdir(), `${STATE}-${code}-`));
+  try {
+    const zip = join(work, "d.zip");
+    const rawgj = join(work, "raw.geojson");
+    const keyed = join(work, "keyed.geojson");
+
+    execFileSync("curl", ["-sL", "-o", zip, url]);
+    execFileSync("unzip", ["-o", "-q", zip, "-d", work]);
+    execFileSync("ogr2ogr", ["-f", "GeoJSON", "-t_srs", "EPSG:4326", rawgj, join(work, shp)]);
+
+    const raw = JSON.parse(await readFile(rawgj, "utf8"));
+    const features = [];
+    let skipped = 0;
+    for (const f of raw.features) {
+      const cd = f.properties[field];
+      if (!cd || /^0+$/.test(String(cd))) { skipped++; continue; }
+      features.push({
+        type: "Feature",
+        properties: { DISTRICT: ABBR + normCode(cd), STATE: ABBR },
+        geometry: f.geometry,
+      });
+    }
+    await writeFile(keyed, JSON.stringify({ type: "FeatureCollection", features }));
+
+    execFileSync("npx", [
+      "-y", "mapshaper", keyed,
+      "-simplify", "visvalingam", "50%", "keep-shapes",
+      "-o", "format=topojson", "precision=0.000001", join(DATA, out),
+    ], { stdio: "ignore" });
+
+    console.log(`${ABBR} ${out}  ${features.length} ${name} districts` +
+      (skipped ? ` (${skipped} unassigned skipped)` : ""));
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+}
+
+await mkdir(DATA, { recursive: true });
+for (const [name, cfg] of Object.entries(CHAMBERS)) await buildChamber(name, cfg);
