@@ -136,7 +136,10 @@ function drawCommittee(committeeId) {
 
 /* ---------- sidebar rendering -------------------------------------------- */
 
-const PARTY_FULL = { D: "Democrats", R: "Republicans", I: "Independents" };
+const PARTY_FULL = {
+  D: "Democrats", R: "Republicans", I: "Independents",
+  L: "Libertarians", G: "Greens", P: "Progressives", N: "Nonpartisan",
+};
 const CHAMBER_LABEL = { house: "House", senate: "Senate" };
 
 // Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
@@ -172,46 +175,35 @@ function renderCommitteeList(committeeId, members) {
   };
   const byLast = (a, b) => (a.last || a.full).localeCompare(b.last || b.full);
 
-  // Leaders (titled) pinned at the top: Chair, Ranking Member, Vice Chair, …
-  const leaders = members
-    .filter((m) => m.roleTitle)
-    .sort((a, b) => titleRank(a.roleTitle) - titleRank(b.roleTitle) || (a.rank ?? 99) - (b.rank ?? 99));
+  const partyRank = (m) => (m.roleTitle ? titleRank(m.roleTitle) : 100);
 
-  // Everyone else grouped by party (majority side first), alphabetical by last name.
-  const rest = members.filter((m) => !m.roleTitle);
-  const groupHtml = (side) => {
-    const g = rest.filter((m) => m.side === side).sort(byLast);
-    if (!g.length) return "";
-    const total = members.filter((m) => m.side === side).length; // incl. pinned leaders
-    const party = PARTY_FULL[g[0].party] || g[0].party;
-    return `<li class="roster-group">${party} &middot; ${side} (${total})</li>` + g.map(li).join("");
+  // Group members by party: the majority party (the chair's side) first, then
+  // the rest by size. EVERY party gets its own labelled group — Democrats,
+  // Republicans, Independents, and any third party — with leaders (chair, vice
+  // chair, ranking member) floating to the top of their group.
+  const partyGroups = (list) => {
+    const counts = {};
+    list.forEach((m) => { counts[m.party] = (counts[m.party] || 0) + 1; });
+    const maj = (list.find((m) => m.side === "majority") || {}).party;
+    const order = Object.keys(counts).sort((a, b) =>
+      (b === maj) - (a === maj) || counts[b] - counts[a] || a.localeCompare(b));
+    return order.map((p) => {
+      const g = list.filter((m) => m.party === p).sort((a, b) => partyRank(a) - partyRank(b) || byLast(a, b));
+      return `<li class="roster-group">${PARTY_FULL[p] || p} (${g.length})</li>` + g.map(li).join("");
+    }).join("");
   };
-  const other = rest.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
-  const otherHtml = other.length
-    ? `<li class="roster-group">Other (${other.length})</li>` + other.map(li).join("")
-    : "";
 
-  // Joint committees break out by chamber first (House, then Senate), and
-  // within each chamber by party; single-chamber committees keep the pinned-
-  // leaders + majority / minority layout.
+  // Joint committees break out by chamber first (House, then Senate), then by
+  // party; single-chamber committees just group by party.
   const chambers = new Set(members.map((m) => m.chamber));
   const isJoint = chambers.has("house") && chambers.has("senate");
-  const partyRank = (m) => (m.roleTitle ? titleRank(m.roleTitle) : 100);
   const chamberSection = (ch) => {
     const cm = members.filter((m) => m.chamber === ch);
-    if (!cm.length) return "";
-    let h = `<li class="roster-chamber">${CHAMBER_LABEL[ch]} (${cm.length})</li>`;
-    for (const side of ["majority", "minority"]) {
-      const g = cm.filter((m) => m.side === side).sort((a, b) => partyRank(a) - partyRank(b) || byLast(a, b));
-      if (g.length) h += `<li class="roster-group">${PARTY_FULL[g[0].party] || g[0].party} (${g.length})</li>` + g.map(li).join("");
-    }
-    const oth = cm.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
-    if (oth.length) h += `<li class="roster-group">Other (${oth.length})</li>` + oth.map(li).join("");
-    return h;
+    return cm.length ? `<li class="roster-chamber">${CHAMBER_LABEL[ch]} (${cm.length})</li>` + partyGroups(cm) : "";
   };
   const rosterBody = isJoint
     ? chamberSection("house") + chamberSection("senate")
-    : `${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}`;
+    : partyGroups(members);
 
   // Subtle link icon to the committee's official page — only when we have a URL.
   const pageLink = url
