@@ -136,10 +136,14 @@ function drawCommittee(committeeId) {
 
 /* ---------- sidebar rendering -------------------------------------------- */
 
-const PARTY_FULL = {
-  D: "Democrats", R: "Republicans", I: "Independents",
-  L: "Libertarians", G: "Greens", P: "Progressives", N: "Nonpartisan",
+// [singular, plural] roster-group label per party code.
+const PARTY_NAME = {
+  D: ["Democrat", "Democrats"], R: ["Republican", "Republicans"],
+  I: ["Independent", "Independents"], L: ["Libertarian", "Libertarians"],
+  G: ["Green", "Greens"], P: ["Progressive", "Progressives"],
+  N: ["Nonpartisan", "Nonpartisan"],
 };
+const partyLabel = (code, n) => (PARTY_NAME[code] || [code, code])[n === 1 ? 0 : 1];
 const CHAMBER_LABEL = { house: "House", senate: "Senate" };
 
 // Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
@@ -189,7 +193,7 @@ function renderCommitteeList(committeeId, members) {
       (b === maj) - (a === maj) || counts[b] - counts[a] || a.localeCompare(b));
     return order.map((p) => {
       const g = list.filter((m) => m.party === p).sort((a, b) => partyRank(a) - partyRank(b) || byLast(a, b));
-      return `<li class="roster-group">${PARTY_FULL[p] || p} (${g.length})</li>` + g.map(li).join("");
+      return `<li class="roster-group">${partyLabel(p, g.length)} (${g.length})</li>` + g.map(li).join("");
     }).join("");
   };
 
