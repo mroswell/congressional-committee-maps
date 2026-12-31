@@ -33,27 +33,32 @@ builds. Only 10 states have a multi-member chamber. Nebraska is unicameral
 New Hampshire's House is the hardest in the country (400 members, variable
 magnitudes, plus "floterial" districts that overlap other districts).
 
-## Build progress — 46 of 50 live
+## Build progress — 48 of 50 live
 
-Live at committeemaps.com/states/: all single-member states, the 2-per-district
-multi-member states (AZ, ID, NJ, ND, SD, WA — "Tier A"), and the non-contiguous
-states (AK, HI — "Tier B"). Idaho needed a seat-letter strip (10A/10B →
-district 10). Tier B added a per-state `fit` config (center/zoom/minZoom) to
-hand-frame AK and HI; Alaska's Aleutians are unwrapped past the antimeridian
-and its letter Senate codes (0A–0T) now align.
+Live at committeemaps.com/states/:
+- **Single-member** states (the bulk).
+- **Tier A** 2-per-district multi-member: AZ, ID, NJ, ND, SD, WA (Idaho needed a
+  seat-letter strip, 10A/10B → district 10).
+- **Tier B** non-contiguous: AK, HI — a per-state `fit` config (center/zoom/
+  minZoom) hand-frames them; Alaska's Aleutians are unwrapped past the
+  antimeridian and its letter Senate codes (0A–0T) align.
+- **Tier C** named districts: MA, VT — a canonical crosswalk (drop filler words
+  like "State House District", then compare alphanumerics only) matches Census
+  NAMELSAD to OpenStates names; the readable name is kept in `member.districtName`
+  for display, the canon used as the key. Vermont is also multi-member in both
+  chambers, so the deepening applies there too.
 
-**Remaining 4, by tier:**
-- **Tier C — named districts (crosswalk):** Massachusetts (districts like
-  "3rd Essex" don't match numeric Census codes). Needs a Census `NAMELSAD` →
-  OpenStates-name crosswalk. Vermont likely needs this too.
-- **Tier D — special models:** Nebraska (unicameral + nonpartisan → single-chamber,
-  no party colors); Vermont (multi-member *both* chambers + named districts);
-  New Hampshire (floterial/overlapping districts — the "one district per point"
-  model can't show overlaps; hardest, maybe out of scope).
+**Remaining 2 — Tier D (special models):**
+- **Nebraska** — unicameral (one chamber) *and* officially nonpartisan. Needs a
+  single-chamber layout and a non-party colouring (the app assumes House+Senate
+  and D/R/I colours).
+- **New Hampshire** — floterial/overlapping districts (a voter sits in two House
+  districts at once) plus up to 11 members per district. The "one district per
+  point" map model can't show overlaps. Hardest; may stay out of scope.
 
-Reusable pieces to build once: a `fit` config knob (unlocks AK/HI), a crosswalk
-step (unlocks MA/VT), a unicameral+nonpartisan mode (NE), and a floterial
-decision (NH).
+Reusable pieces built: a `fit` config knob (AK/HI), the named-district crosswalk
+(MA/VT), antimeridian unwrap + zero-padded-letter normCode (AK). Still to build:
+a unicameral+nonpartisan mode (NE) and a floterial decision (NH).
 
 ## All 50 states
 
