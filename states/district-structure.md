@@ -33,16 +33,16 @@ builds. Only 10 states have a multi-member chamber. Nebraska is unicameral
 New Hampshire's House is the hardest in the country (400 members, variable
 magnitudes, plus "floterial" districts that overlap other districts).
 
-## Build progress — 44 of 50 live
+## Build progress — 46 of 50 live
 
-Live at committeemaps.com/states/: all single-member states + the 2-per-district
-multi-member states (AZ, ID, NJ, ND, SD, WA — "Tier A"). Idaho needed a
-seat-letter strip (10A/10B → district 10); the generic alignment gate caught it.
+Live at committeemaps.com/states/: all single-member states, the 2-per-district
+multi-member states (AZ, ID, NJ, ND, SD, WA — "Tier A"), and the non-contiguous
+states (AK, HI — "Tier B"). Idaho needed a seat-letter strip (10A/10B →
+district 10). Tier B added a per-state `fit` config (center/zoom/minZoom) to
+hand-frame AK and HI; Alaska's Aleutians are unwrapped past the antimeridian
+and its letter Senate codes (0A–0T) now align.
 
-**Remaining 6, by tier:**
-- **Tier B — non-contiguous fit:** Alaska, Hawaii. Bounds-fit breaks (HI islands
-  spread; AK Aleutians cross the antimeridian; AK Senate uses letter districts).
-  Needs a per-state `fit` config (center/zoom/bounds).
+**Remaining 4, by tier:**
 - **Tier C — named districts (crosswalk):** Massachusetts (districts like
   "3rd Essex" don't match numeric Census codes). Needs a Census `NAMELSAD` →
   OpenStates-name crosswalk. Vermont likely needs this too.
