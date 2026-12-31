@@ -37,6 +37,12 @@ STATES = {
     'ok': ('40', 'Oklahoma', None), 'or': ('41', 'Oregon', None), 'ri': ('44', 'Rhode Island', None),
     'sc': ('45', 'South Carolina', None), 'tn': ('47', 'Tennessee', None), 'tx': ('48', 'Texas', None),
     'ut': ('49', 'Utah', None), 'wi': ('55', 'Wisconsin', 'State Representative'), 'wy': ('56', 'Wyoming', None),
+    # Tier A: multi-member House (2 per district). The deepening handles 2; the
+    # alignment gate catches any district-key mismatch (e.g. ID seat A/B, SD/ND
+    # subdistricts).
+    'az': ('04', 'Arizona', None), 'id': ('16', 'Idaho', None),
+    'nj': ('34', 'New Jersey', 'Assemblymember'), 'nd': ('38', 'North Dakota', None),
+    'sd': ('46', 'South Dakota', None), 'wa': ('53', 'Washington', None),
 }
 
 results = []  # (abbr, status, detail)
