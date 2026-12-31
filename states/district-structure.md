@@ -33,7 +33,7 @@ builds. Only 10 states have a multi-member chamber. Nebraska is unicameral
 New Hampshire's House is the hardest in the country (400 members, variable
 magnitudes, plus "floterial" districts that overlap other districts).
 
-## Build progress — 48 of 50 live
+## Build progress — ALL 50 states live 🎉
 
 Live at committeemaps.com/states/:
 - **Single-member** states (the bulk).
@@ -48,17 +48,13 @@ Live at committeemaps.com/states/:
   for display, the canon used as the key. Vermont is also multi-member in both
   chambers, so the deepening applies there too.
 
-**Remaining 2 — Tier D (special models):**
-- **Nebraska** — unicameral (one chamber) *and* officially nonpartisan. Needs a
-  single-chamber layout and a non-party colouring (the app assumes House+Senate
-  and D/R/I colours).
-- **New Hampshire** — floterial/overlapping districts (a voter sits in two House
-  districts at once) plus up to 11 members per district. The "one district per
-  point" map model can't show overlaps. Hardest; may stay out of scope.
+**Nebraska** (Tier D) is done — unicameral + nonpartisan: role type "legislature" maps to the house layer, Census SLDU is written as the house topo (no SLDL exists), config `unicameral` relabels the one pill and `fillColor` paints it green. Only **New Hampshire** is unbuilt (floterial/overlapping districts — out of scope for now).
+
 
 Reusable pieces built: a `fit` config knob (AK/HI), the named-district crosswalk
-(MA/VT), antimeridian unwrap + zero-padded-letter normCode (AK). Still to build:
-a unicameral+nonpartisan mode (NE) and a floterial decision (NH).
+(MA/VT), antimeridian unwrap + zero-padded-letter normCode (AK), and a
+unicameral+nonpartisan mode (`unicameral` + `fillColor` config, NE). Only a
+floterial decision (NH) remains.
 
 ## All 50 states
 
