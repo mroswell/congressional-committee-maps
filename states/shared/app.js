@@ -82,6 +82,30 @@ function styleDistrict(feature) {
   const m = state.districtMembers[feature.properties.DISTRICT];
   return m ? coloredStyle(m) : faintDistrict;
 }
+// Thicken a member's district outline while their name/photo is hovered in the
+// sidebar. Only works when their chamber is the one currently on the map.
+function districtFeatureLayer(chamber, key) {
+  const layer = chamber === "senate" ? senateLayer : houseLayer;
+  if (!layer) return null;
+  let hit = null;
+  layer.eachLayer((l) => {
+    if (l.feature && l.feature.properties.DISTRICT === key) hit = l;
+  });
+  return hit;
+}
+function highlightMemberDistrict(bioguide, on) {
+  const m = state.members[bioguide];
+  if (!m || m.chamber !== state.shownChamber) return;
+  const feat = districtFeatureLayer(m.chamber, m.state + m.district);
+  if (!feat) return;
+  if (on) {
+    feat.setStyle({ weight: 4, color: "#1b1b1f" });
+    if (feat.bringToFront) feat.bringToFront();
+  } else {
+    feat.setStyle(styleDistrict(feat.feature));
+  }
+}
+
 function styleState(feature) {
   const m = state.stateMembers[feature.properties.STATE];
   return m ? coloredStyle(m) : faintState;
@@ -292,6 +316,8 @@ function renderCommitteeList(committeeId, members) {
       if (m && m.chamber && m.chamber !== state.shownChamber) bucketAndShow(m.chamber);
       renderDetail([m]);
     });
+    a.addEventListener("mouseenter", () => highlightMemberDistrict(a.dataset.bioguide, true));
+    a.addEventListener("mouseleave", () => highlightMemberDistrict(a.dataset.bioguide, false));
   });
 }
 
@@ -302,6 +328,11 @@ function renderDetail(members) {
     return;
   }
   el.innerHTML = members.map(detailCard).join("");
+  // Hovering a member's card (name or photo) highlights their district too.
+  el.querySelectorAll(".detail-card[data-bioguide]").forEach((c) => {
+    c.addEventListener("mouseenter", () => highlightMemberDistrict(c.dataset.bioguide, true));
+    c.addEventListener("mouseleave", () => highlightMemberDistrict(c.dataset.bioguide, false));
+  });
 }
 
 // Headshot placeholder when a legislator's photo URL is missing or fails.
@@ -351,7 +382,7 @@ function detailCard(m) {
   if (m.phone) rows.push(`<div>${m.phone}</div>`);
 
   return `
-    <div class="detail-card">
+    <div class="detail-card" data-bioguide="${m.bioguide}">
       <div class="detail-head">
         <img class="headshot" alt="" src="${m.image || SILHOUETTE}" onerror="photoFallback(this)">
         <div>

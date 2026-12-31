@@ -67,6 +67,30 @@ function styleState(feature) {
   return m ? coloredStyle(m) : faintState;
 }
 
+// Thicken a member's seat outline while their name/photo is hovered in the
+// sidebar. Reps map to their district (districtLayer); senators to their whole
+// state (stateLayer). Only works for the chamber currently on the map.
+function highlightMemberDistrict(bioguide, on) {
+  const m = state.members[bioguide];
+  if (!m || m.chamber !== state.chamber) return;
+  const senate = m.chamber === "senate";
+  const layer = senate ? stateLayer : districtLayer;
+  const prop = senate ? "STATE" : "DISTRICT";
+  const key = senate ? m.state : m.state + m.district;
+  if (!layer) return;
+  let feat = null;
+  layer.eachLayer((l) => {
+    if (l.feature && l.feature.properties[prop] === key) feat = l;
+  });
+  if (!feat) return;
+  if (on) {
+    feat.setStyle({ weight: 4, color: "#1b1b1f" });
+    if (feat.bringToFront) feat.bringToFront();
+  } else {
+    feat.setStyle(senate ? styleState(feat.feature) : styleDistrict(feat.feature));
+  }
+}
+
 /* ---------- the main action: draw a committee ---------------------------- */
 
 function membersFor(feature) {
@@ -182,6 +206,8 @@ function renderCommitteeList(committeeId, members) {
       const m = members.find((x) => x.bioguide === a.dataset.bioguide);
       renderDetail([m]);
     });
+    a.addEventListener("mouseenter", () => highlightMemberDistrict(a.dataset.bioguide, true));
+    a.addEventListener("mouseleave", () => highlightMemberDistrict(a.dataset.bioguide, false));
   });
 }
 
@@ -192,6 +218,11 @@ function renderDetail(members) {
     return;
   }
   el.innerHTML = members.map(detailCard).join("");
+  // Hovering a member's card (name or photo) highlights their seat too.
+  el.querySelectorAll(".detail-card[data-bioguide]").forEach((c) => {
+    c.addEventListener("mouseenter", () => highlightMemberDistrict(c.dataset.bioguide, true));
+    c.addEventListener("mouseleave", () => highlightMemberDistrict(c.dataset.bioguide, false));
+  });
 }
 
 // Headshots: hotlink primary, committed local backup, silhouette last resort.
@@ -247,7 +278,7 @@ function detailCard(m) {
   if (m.phone) rows.push(`<div>${m.phone}</div>`);
 
   return `
-    <div class="detail-card">
+    <div class="detail-card" data-bioguide="${m.bioguide}">
       <div class="detail-head">
         <img class="headshot" alt="" data-bioguide="${m.bioguide}" data-stage="hotlink"
              src="${PHOTO_BASE}/${m.bioguide}.jpg" onerror="photoFallback(this)">
