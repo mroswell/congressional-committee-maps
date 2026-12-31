@@ -9,7 +9,7 @@ string. Pass --refresh to re-pull the source YAML.
 
   python3 scripts/build-state-data.py md [--refresh]
 """
-import datetime, glob, json, os, shutil, subprocess, sys, tempfile
+import datetime, glob, json, os, re, shutil, subprocess, sys, tempfile
 import yaml
 
 TODAY = datetime.date.today()
@@ -17,6 +17,12 @@ STATE = (sys.argv[1] if len(sys.argv) > 1 else "").lower()
 ABBR = STATE.upper()
 if not STATE:
     sys.exit("usage: build-state-data.py <abbr> [--refresh]")
+
+# States whose lower-house district codes carry a SEAT letter (A/B) rather than
+# a real sub-district: both seats share one geographic district, so strip the
+# letter to match the single Census polygon. (Idaho: 10A/10B -> 10. Contrast
+# South/North Dakota, where A/B are genuine single-member sub-districts.)
+STRIP_SEAT_LETTER = {"id"}
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # states/scripts
 DATA = os.path.normpath(os.path.join(HERE, "..", STATE, "data"))
@@ -100,6 +106,10 @@ def build_members():
         links = p.get("links", []) or []
         all_urls = [s.get("url", "") for s in links + (p.get("sources") or [])]
         find = lambda host: next((u for u in all_urls if host in u), "")
+        chamber = CHAMBER.get(role.get("type"), "")
+        district = str(role.get("district", ""))
+        if STATE in STRIP_SEAT_LETTER and chamber == "house":
+            district = re.sub(r"[A-Za-z]+$", "", district)
         members[p["id"]] = {
             "bioguide": p["id"],
             "first": p.get("given_name", ""),
@@ -107,8 +117,8 @@ def build_members():
             "full": p.get("name", ""),
             "party": PARTY.get(party_name, party_name[:1].upper() if party_name else ""),
             "state": ABBR,
-            "district": str(role.get("district", "")),
-            "chamber": CHAMBER.get(role.get("type"), ""),
+            "district": district,
+            "chamber": chamber,
             "image": p.get("image", ""),
             "office": cap.get("address", ""),
             "phone": cap.get("voice", ""),
