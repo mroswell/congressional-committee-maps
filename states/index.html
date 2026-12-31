@@ -7,7 +7,7 @@
   <meta name="description" content="Interactive maps of state-legislature committee membership. Choose a state." />
   <style>
     :root {
-      --teal: #2ba6cb; --teal-d: #2088a6;
+      --accent: #2e7d32; --accent-d: #1f5d24;
       --ink: #1b1b1f; --muted: #5c5f66; --line: #e3e3e8; --bg: #fafafa; --panel: #fff;
       --nomap: #e5e8ec; --nomap-line: #fff;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -22,8 +22,8 @@
     .mapwrap { position: relative; }
     #usmap svg { width: 100%; height: auto; display: block; }
     #usmap path { fill: var(--nomap); stroke: var(--nomap-line); stroke-width: 0.6; transition: fill 0.12s; }
-    #usmap path.has-map { fill: var(--teal); cursor: pointer; }
-    #usmap path.has-map:hover { fill: var(--teal-d); }
+    #usmap path.has-map { fill: var(--accent); cursor: pointer; }
+    #usmap path.has-map:hover { fill: var(--accent-d); }
 
     .tip {
       position: absolute; pointer-events: none; z-index: 5; display: none;
@@ -35,15 +35,15 @@
     .legend { display: flex; justify-content: center; gap: 20px; margin: 6px 0 20px; font-size: 0.82rem; color: var(--muted); }
     .legend span { display: inline-flex; align-items: center; gap: 7px; }
     .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.08); }
-    .swatch.on { background: var(--teal); }
+    .swatch.on { background: var(--accent); }
     .swatch.off { background: var(--nomap); }
 
     .statelist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     .statelist a {
-      display: inline-block; text-decoration: none; color: #fff; background: var(--teal);
+      display: inline-block; text-decoration: none; color: #fff; background: var(--accent);
       padding: 9px 18px; border-radius: 7px; font-weight: 600; font-size: 0.95rem;
     }
-    .statelist a:hover { background: var(--teal-d); }
+    .statelist a:hover { background: var(--accent-d); }
     .statelist .soon { color: var(--muted); font-size: 0.85rem; align-self: center; }
 
     footer { text-align: center; padding: 14px 20px 28px; font-size: 0.78rem; color: var(--muted); }
@@ -53,7 +53,7 @@
 <body>
   <header>
     <h1>State Committee Maps</h1>
-    <p>Interactive maps of state-legislature committee membership. Pick a state in teal.</p>
+    <p>Interactive maps of state-legislature committee membership. Pick a highlighted state.</p>
   </header>
 
   <main>
