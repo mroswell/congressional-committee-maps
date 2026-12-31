@@ -26,6 +26,10 @@ const FIT = CFG.fit || null;
 // every district one colour (no party), unicameral relabels the single pill.
 const FILL_COLOR = CFG.fillColor || null;
 const UNICAMERAL = CFG.unicameral || false;
+// New Hampshire: the House has "floterial" districts (extra seats on a geography
+// that overlays several base districts). They ship as a separate layer, shown
+// one at a time with the base layer via a Base/Floterial toggle.
+const HAS_FLOTERIAL = CFG.floterial || false;
 
 const COLORS = { D: "#1a56db", R: "#d32f2f", I: "#00b0a7", mixed: "#84207c" };
 
@@ -37,7 +41,8 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, houseLayer, senateLayer, info, chamberToggle;
+let map, houseLayer, senateLayer, floterialLayer, info, chamberToggle;
+const FLOTERIAL_KEYS = new Set(); // NH: district keys that are floterial (overlay) seats
 let activeBase = "light"; // which basemap is showing; drives fill opacity
 
 /* ---------- styling helpers ---------------------------------------------- */
@@ -95,9 +100,9 @@ function styleDistrict(feature) {
   return m ? coloredStyle(m) : faintDistrict;
 }
 // Thicken a member's district outline while their name/photo is hovered in the
-// sidebar. Only works when their chamber is the one currently on the map.
-function districtFeatureLayer(chamber, key) {
-  const layer = chamber === "senate" ? senateLayer : houseLayer;
+// sidebar. Only works when their group is the one currently on the map.
+function districtFeatureLayer(group, key) {
+  const layer = groupLayer(group);
   if (!layer) return null;
   let hit = null;
   layer.eachLayer((l) => {
@@ -107,8 +112,8 @@ function districtFeatureLayer(chamber, key) {
 }
 function highlightMemberDistrict(bioguide, on) {
   const m = state.members[bioguide];
-  if (!m || m.chamber !== state.shownChamber) return;
-  const feat = districtFeatureLayer(m.chamber, m.state + m.district);
+  if (!m || memberGroup(m) !== state.shownChamber) return;
+  const feat = districtFeatureLayer(memberGroup(m), m.state + m.district);
   if (!feat) return;
   if (on) {
     feat.setStyle({ weight: 4, color: "#1b1b1f" });
@@ -130,36 +135,61 @@ function membersFor(feature) {
 }
 
 // Show the district geography for one chamber, hide the other.
-function showChamber(chamber) {
-  const [on, off] = chamber === "senate" ? [senateLayer, houseLayer] : [houseLayer, senateLayer];
-  if (map.hasLayer(off)) map.removeLayer(off);
-  if (!map.hasLayer(on)) on.addTo(map);
+// A member's map "group": senate, floterial (NH overlay seats), or house (base).
+function memberGroup(m) {
+  if (m.chamber === "senate") return "senate";
+  if (FLOTERIAL_KEYS.has(m.state + m.district)) return "floterial";
+  return "house";
+}
+function groupLayer(group) {
+  return ({ senate: senateLayer, floterial: floterialLayer, house: houseLayer })[group] || houseLayer;
+}
+
+// Show one group's layer at a time (the others are removed), so overlapping
+// geographies — joint house/senate, NH base/floterial — never stack.
+function showChamber(group) {
+  const on = groupLayer(group);
+  for (const lyr of [houseLayer, senateLayer, floterialLayer]) {
+    if (lyr && lyr !== on && map.hasLayer(lyr)) map.removeLayer(lyr);
+  }
+  if (on && !map.hasLayer(on)) on.addTo(map);
   return on;
 }
 
-// Color one chamber's districts by the current committee's members of that
-// chamber (a Senate district can hold 2 senators -> the fill deepens).
-function bucketAndShow(chamber) {
-  state.shownChamber = chamber;
+// Color one group's districts by the current committee's members of that group
+// (a district can hold several members -> the fill deepens).
+function bucketAndShow(group) {
+  state.shownChamber = group;
   state.districtMembers = {};
   for (const entry of state.membership[state.currentCommittee] || []) {
     const m = state.members[entry.bioguide];
-    if (m && m.chamber === chamber) {
+    if (m && memberGroup(m) === group) {
       (state.districtMembers[m.state + m.district] ||= [])
         .push({ ...m, roleTitle: entry.roleTitle, side: entry.side });
     }
   }
-  showChamber(chamber).setStyle(styleDistrict);
-  syncChamberToggles(chamber);
+  showChamber(group).setStyle(styleDistrict);
+  syncChamberToggles(group);
   syncUrl();
 }
 
-// Keep both House/Senate toggles (the map control + the sidebar one) showing
-// which chamber the map is currently displaying.
-function syncChamberToggles(chamber) {
-  if (chamberToggle) chamberToggle.setActive(chamber);
+// Keep the map + sidebar toggles showing which group the map is displaying.
+function syncChamberToggles(group) {
+  if (chamberToggle) chamberToggle.setActive(group);
   document.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
-    b.classList.toggle("active", b.dataset.ch === chamber));
+    b.classList.toggle("active", b.dataset.ch === group));
+}
+
+// The toggle a committee needs: >1 geography (joint = house+senate, or NH House
+// = base+floterial) gets a toggle; one geography gets none. House reads "Base"
+// when floterial seats are also present.
+const GROUP_ORDER = ["house", "floterial", "senate"];
+function committeeToggleGroups(members) {
+  const present = new Set(members.map(memberGroup));
+  const groups = GROUP_ORDER.filter((g) => present.has(g));
+  if (groups.length < 2) return [];
+  const label = { house: present.has("floterial") ? "Base" : "House", floterial: "Floterial", senate: "Senate" };
+  return groups.map((g) => ({ group: g, label: label[g] }));
 }
 
 /* ---------- permalinks ---------------------------------------------------- */
@@ -190,8 +220,8 @@ function syncUrl() {
   const p = new URLSearchParams();
   p.set("type", c.type);
   p.set("committee", slugify(c.name));
-  const ch = committeeChambers(c.id);
-  if (ch.has("house") && ch.has("senate")) p.set("map", state.shownChamber);
+  const members = (state.membership[c.id] || []).map((e) => state.members[e.bioguide]).filter(Boolean);
+  if (committeeToggleGroups(members).length > 1) p.set("map", state.shownChamber);
   history.replaceState(null, "", "?" + p.toString());
 }
 
@@ -208,7 +238,7 @@ function restoreFromUrl() {
   if (!c) return false;
   selectCommittee(c.id);
   const mapCh = p.get("map");
-  if (mapCh === "house" || mapCh === "senate") bucketAndShow(mapCh);
+  if (["house", "senate", "floterial"].includes(mapCh)) bucketAndShow(mapCh);
   return true;
 }
 
@@ -216,21 +246,21 @@ function drawCommittee(committeeId) {
   state.currentCommittee = committeeId;
   const committee = state.committees.find((c) => c.id === committeeId);
 
-  // Resolve the full roster (both chambers) for the sidebar.
+  // Resolve the full roster for the sidebar.
   const resolved = [];
-  const chambersPresent = new Set();
   for (const entry of state.membership[committeeId] || []) {
     const m = state.members[entry.bioguide];
     if (!m) continue;
     resolved.push({ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side });
-    chambersPresent.add(m.chamber);
   }
-  const isJoint = chambersPresent.has("house") && chambersPresent.has("senate");
-
-  // Default geography: Senate committee -> Senate; otherwise House. Joint
-  // committees get a House/Senate toggle to see both halves.
-  bucketAndShow(committee && committee.type === "senate" ? "senate" : "house");
-  if (chamberToggle) chamberToggle.setVisible(isJoint);
+  // Default geography: Senate committee -> Senate; otherwise the first group
+  // present (base House, then floterial). A committee spanning two geographies
+  // gets a toggle.
+  const present = new Set(resolved.map(memberGroup));
+  const defaultGroup = committee && committee.type === "senate"
+    ? "senate" : (GROUP_ORDER.find((g) => present.has(g)) || "house");
+  bucketAndShow(defaultGroup);
+  if (chamberToggle) chamberToggle.setGroups(committeeToggleGroups(resolved));
   renderCommitteeList(committeeId, resolved);
 }
 
@@ -304,25 +334,23 @@ function renderCommitteeList(committeeId, members) {
     ? ` <a class="cx-link" href="${url}" target="_blank" rel="noopener" title="Committee page" aria-label="Committee page">🔗</a>`
     : "";
 
-  // Joint committees span both chambers (each on its own map), so offer the
-  // House/Senate toggle here in the panel; and break the roster out by chamber
-  // first, then by party. Single-chamber committees just group by party.
-  const chambers = new Set(members.map((m) => m.chamber));
-  const isJoint = chambers.has("house") && chambers.has("senate");
-  const chamberSection = (ch) => {
-    const cm = members.filter((m) => m.chamber === ch);
-    return cm.length ? `<li class="roster-chamber">${CHAMBER_LABEL[ch]} (${cm.length})</li>` + partyGroups(cm) : "";
+  // Committees spanning two geographies (joint House/Senate, or NH House =
+  // base + floterial) break the roster out by group with a map toggle here in
+  // the panel; single-geography committees just group by party.
+  const tg = committeeToggleGroups(members);
+  const groupSection = (group, label) => {
+    const cm = members.filter((m) => memberGroup(m) === group);
+    return cm.length ? `<li class="roster-chamber">${label} (${cm.length})</li>` + partyGroups(cm) : "";
   };
-  const rosterBody = isJoint
-    ? chamberSection("house") + chamberSection("senate")
+  const rosterBody = tg.length > 1
+    ? tg.map((g) => groupSection(g.group, g.label)).join("")
     : partyGroups(members);
 
-  const toggleHtml = isJoint
+  const toggleHtml = tg.length > 1
     ? `<div class="map-chamber">
          <span class="map-chamber-label">Map</span>
-         <div class="chamber-toggle sidebar-toggle" role="group" aria-label="Map chamber">
-           <button type="button" data-ch="house">House</button>
-           <button type="button" data-ch="senate">Senate</button>
+         <div class="chamber-toggle sidebar-toggle" role="group" aria-label="Map layer">
+           ${tg.map((g) => `<button type="button" data-ch="${g.group}">${g.label}</button>`).join("")}
          </div>
        </div>`
     : "";
@@ -341,9 +369,9 @@ function renderCommitteeList(committeeId, members) {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const m = members.find((x) => x.bioguide === a.dataset.bioguide);
-      // On a joint committee, clicking a member whose chamber isn't the one on
-      // the map flips the map to that chamber so their district is visible.
-      if (m && m.chamber && m.chamber !== state.shownChamber) bucketAndShow(m.chamber);
+      // Clicking a member whose geography isn't the one on the map flips to it
+      // (joint House/Senate, or NH base/floterial) so their district shows.
+      if (m && memberGroup(m) !== state.shownChamber) bucketAndShow(memberGroup(m));
       renderDetail([m]);
     });
     a.addEventListener("mouseenter", () => highlightMemberDistrict(a.dataset.bioguide, true));
@@ -486,29 +514,26 @@ function buildInfoControl() {
 // committees, where there's only one geography to show.
 function buildChamberToggle() {
   const ctl = L.control({ position: "topleft" });
-  ctl._visible = false;
+  ctl._groups = [];
   ctl.onAdd = function () {
-    const div = L.DomUtil.create("div", "chamber-toggle");
-    div.innerHTML =
-      '<button type="button" data-ch="house">House</button>' +
-      '<button type="button" data-ch="senate">Senate</button>';
-    L.DomEvent.disableClickPropagation(div);
-    div.querySelectorAll("button").forEach((b) =>
-      b.addEventListener("click", () => bucketAndShow(b.dataset.ch))
-    );
-    this._div = div;
-    div.style.display = this._visible ? "" : "none";
-    return div;
+    this._div = L.DomUtil.create("div", "chamber-toggle");
+    L.DomEvent.disableClickPropagation(this._div);
+    this._render();
+    return this._div;
   };
-  ctl.setVisible = function (on) {
-    this._visible = on;
-    if (this._div) this._div.style.display = on ? "" : "none";
+  ctl._render = function () {
+    if (!this._div) return;
+    this._div.innerHTML = this._groups
+      .map((g) => `<button type="button" data-ch="${g.group}">${g.label}</button>`).join("");
+    this._div.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => bucketAndShow(b.dataset.ch)));
+    this._div.style.display = this._groups.length > 1 ? "" : "none";
   };
-  ctl.setActive = function (chamber) {
+  ctl.setGroups = function (groups) { this._groups = groups; this._render(); };
+  ctl.setActive = function (group) {
     if (!this._div) return;
     this._div.querySelectorAll("button").forEach((b) =>
-      b.classList.toggle("active", b.dataset.ch === chamber)
-    );
+      b.classList.toggle("active", b.dataset.ch === group));
   };
   return ctl;
 }
@@ -637,12 +662,13 @@ async function fetchTopo(file) {
 
 async function init() {
   const base = "data/";
-  const [committees, membership, members, houseGeo, senateGeo] = await Promise.all([
+  const [committees, membership, members, houseGeo, senateGeo, floterialGeo] = await Promise.all([
     fetch(base + "committees.json").then((r) => r.json()),
     fetch(base + "membership.json").then((r) => r.json()),
     fetch(base + "members.json").then((r) => r.json()),
-    fetchTopo(base + "districts.topo.json"), // lower chamber (House)
+    fetchTopo(base + "districts.topo.json"), // lower chamber (House / base)
     fetchTopo(base + "districts-senate.topo.json"), // upper chamber (Senate)
+    HAS_FLOTERIAL ? fetchTopo(base + "districts-floterial.topo.json") : null, // NH overlay seats
   ]);
   state.committees = committees;
   state.membership = membership;
@@ -678,6 +704,10 @@ async function init() {
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
+  if (floterialGeo) {
+    floterialLayer = L.geoJSON(floterialGeo, { style: faintDistrict, onEachFeature });
+    floterialLayer.eachLayer((l) => FLOTERIAL_KEYS.add(l.feature.properties.DISTRICT));
+  }
   const stateBounds = houseLayer.getBounds();
   // Fit the whole state in one shot with no animation, so nothing snaps back.
   // ZOOM_BOOST (config) nudges tighter than the exact fit for compact states.

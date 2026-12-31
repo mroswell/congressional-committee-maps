@@ -36,10 +36,11 @@ const normCode = (s) => String(s).replace(/^0+/, "").toUpperCase();
 // States whose districts are NAMED (MA, VT): key on a canonical form of the
 // Census NAMELSAD so it matches OpenStates' names. Must mirror canon() in
 // build-state-data.py.
-const NAMED = new Set(["ma", "vt"]);
+const NAMED = new Set(["ma", "vt"]); // NH is named too but uses build-nh-geo.mjs (GRANIT)
 const canon = (name) =>
   name.toLowerCase()
-    .replace(/\b(district|and|state|house|senate|senatorial|representative)\b/g, " ")
+    .replace(/\b(district|and|state|house|senate|senatorial|representative|floterial)\b/g, " ")
+    .replace(/\b0+(\d)/g, "$1")
     .replace(/[^a-z0-9]+/g, "");
 
 const CHAMBERS = {

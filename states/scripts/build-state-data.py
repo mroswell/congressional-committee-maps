@@ -30,12 +30,13 @@ STRIP_SEAT_LETTER = {"id"}
 # "South East" vs "Southeast"), so we match on a canonical form (filler words
 # dropped, then only alphanumerics kept) and keep the original name for display.
 # The same canon() runs in build-state-geo.
-NAMED = {"ma", "vt"}
+NAMED = {"ma", "vt", "nh"}
 
 
 def canon(name):
     n = name.lower()
-    n = re.sub(r"\b(district|and|state|house|senate|senatorial|representative)\b", " ", n)
+    n = re.sub(r"\b(district|and|state|house|senate|senatorial|representative|floterial)\b", " ", n)
+    n = re.sub(r"\b0+(\d)", r"\1", n)     # strip zero-padding: "08" -> "8"
     return re.sub(r"[^a-z0-9]+", "", n)   # keep only alphanumerics (ignore spacing/punct)
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # states/scripts
