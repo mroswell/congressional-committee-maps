@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New Mexico — Committee Maps</title>
+  <meta name="description" content="Interactive maps of New Mexico legislative committee membership, colored by party." />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="../shared/style.css" />
+  <script>window.STATE_CONFIG = {"name": "New Mexico"};</script>
+</head>
+<body>
+  <header>
+    <h1>New Mexico — Committee Maps</h1>
+    <div class="controls">
+      <div class="chamber-bar">
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-house" aria-haspopup="true" aria-expanded="false">House Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-house" hidden></ul>
+        </div>
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-senate" aria-haspopup="true" aria-expanded="false">Senate Committees <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-senate" hidden></ul>
+        </div>
+        <div class="chamber">
+          <button type="button" class="fbtn" id="btn-joint" aria-haspopup="true" aria-expanded="false">Joint &amp; Interim <span class="raq">&raquo;</span></button>
+          <ul class="fdrop" id="menu-joint" hidden></ul>
+        </div>
+      </div>
+      <label class="field" id="subcommittee-field" hidden>
+        <span>Subcommittee</span>
+        <select id="subcommittee-select">
+          <option value="">Whole committee</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+    <aside id="sidebar">
+      <div id="member-detail" class="panel">
+        <p class="hint">Select a committee, then hover a colored area for a
+          quick look, or click for full member detail.</p>
+      </div>
+      <div id="committee-list" class="panel"></div>
+    </aside>
+  </main>
+
+  <footer>
+    <p><a href="../">&larr; All state maps</a>
+       · Data: <a href="https://github.com/openstates/people" target="_blank" rel="noopener">OpenStates</a>
+       · Boundaries: U.S. Census Bureau · Questions? mroswell@gmail.com</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="../shared/app.js"></script>
+</body>
+</html>
