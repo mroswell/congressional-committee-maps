@@ -1,12 +1,23 @@
-/* Congressional Committee Maps — vanilla JS + Leaflet.
+/* State Committee Maps — shared app (vanilla JS + Leaflet).
  *
- * Flow: pick a committee (or subcommittee) -> we color each member's seat
- * (House members by district, Senators by state) by party -> hover shows a
- * quick box, click shows full detail. Joint committees color both layers.
+ * One app for every state under states/<abbr>/. Each state's index.html sets
+ * window.STATE_CONFIG (name, lowerTitle, upperTitle, zoomBoost) and loads its
+ * own data/ files; this script is state-agnostic (it keys districts by
+ * member.state + member.district).
  *
- * All data is local (see data/ and scripts/build-data.mjs) — no third-party
- * API at runtime, which is what kept breaking the old versions.
+ * Flow: pick a committee -> color each member's district by party -> hover
+ * shows a quick box, click shows full detail. A district with several members
+ * (multi-member chambers) deepens with the count. Joint committees get a
+ * House/Senate toggle. All data is local — no third-party API at runtime.
  */
+
+// Per-state config set inline by each state's index.html before this script
+// loads: { name, lowerTitle, upperTitle, zoomBoost }. Defaults keep a bare
+// page working.
+const CFG = window.STATE_CONFIG || {};
+const LOWER_TITLE = CFG.lowerTitle || "State Representative";
+const UPPER_TITLE = CFG.upperTitle || "State Senator";
+const ZOOM_BOOST = CFG.zoomBoost || 0;
 
 const COLORS = { D: "#1a56db", R: "#d32f2f", I: "#00b0a7", mixed: "#84207c" };
 
@@ -310,8 +321,8 @@ function socialLink(href, label, icon) {
 
 function detailCard(m) {
   const where = m.chamber === "house"
-    ? `Delegate · District ${m.district}`
-    : `State Senator · District ${m.district}`;
+    ? `${LOWER_TITLE} · District ${m.district}`
+    : `${UPPER_TITLE} · District ${m.district}`;
   const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
 
   // Line 1 — profile links (socials are unavailable for state legislators).
@@ -435,7 +446,8 @@ function buildChamberMenus() {
   for (const type of CHAMBERS) {
     const menu = document.getElementById(`menu-${type}`);
     menu.innerHTML = "";
-    for (const c of state.committees.filter((c) => c.type === type)) {
+    const committees = state.committees.filter((c) => c.type === type);
+    for (const c of committees) {
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = "#";
@@ -444,6 +456,10 @@ function buildChamberMenus() {
       li.appendChild(a);
       menu.appendChild(li);
     }
+    // Hide the whole pill when a chamber has no committees (e.g. Virginia has
+    // no joint committees in the data) so there's no empty dropdown to open.
+    const pill = document.getElementById(`btn-${type}`).closest(".chamber");
+    if (pill) pill.hidden = committees.length === 0;
   }
 }
 
@@ -549,8 +565,8 @@ async function init() {
     fetch(base + "committees.json").then((r) => r.json()),
     fetch(base + "membership.json").then((r) => r.json()),
     fetch(base + "members.json").then((r) => r.json()),
-    fetchTopo(base + "districts.topo.json"), // House of Delegates (100)
-    fetchTopo(base + "districts-senate.topo.json"), // Senate (17, 2 each)
+    fetchTopo(base + "districts.topo.json"), // lower chamber (House)
+    fetchTopo(base + "districts-senate.topo.json"), // upper chamber (Senate)
   ]);
   state.committees = committees;
   state.membership = membership;
@@ -575,16 +591,15 @@ async function init() {
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
-  const wvBounds = houseLayer.getBounds();
-  // Zoom one level tighter than the exact fit so the main body is larger (the
-  // panhandle tips extend just past the edges — pan to see them). Set it in one
-  // shot with no animation, so nothing snaps back.
-  const fitWV = () => {
-    const z = map.getBoundsZoom(wvBounds, false, L.point(6, 6));
-    map.setView(wvBounds.getCenter(), Math.min(z + 1, map.getMaxZoom()), { animate: false });
+  const stateBounds = houseLayer.getBounds();
+  // Fit the whole state in one shot with no animation, so nothing snaps back.
+  // ZOOM_BOOST (config) nudges tighter than the exact fit for compact states.
+  const fitState = () => {
+    const z = map.getBoundsZoom(stateBounds, false, L.point(6, 6));
+    map.setView(stateBounds.getCenter(), Math.min(z + ZOOM_BOOST, map.getMaxZoom()), { animate: false });
   };
-  fitWV();
-  setTimeout(() => { map.invalidateSize(); fitWV(); }, 150);
+  fitState();
+  setTimeout(() => { map.invalidateSize(); fitState(); }, 150);
 
   info = buildInfoControl();
   info.addTo(map);
