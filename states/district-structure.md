@@ -85,7 +85,7 @@ a straightforward build.
 | Texas | Single | Single | ✔ |
 | Utah | Single | Single | ✔ |
 | Vermont | Multi (1–2) | Multi (1–3) | |
-| **Virginia** | Single | Single | ✔ ← maybe next |
+| Virginia ✅ | Single | Single | ✔ (built) |
 | Washington | Multi (2) | Single | |
 | West Virginia | Single | Multi (2) | — (built) |
 | Wisconsin | Single | Single | ✔ |
