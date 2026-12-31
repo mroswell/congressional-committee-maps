@@ -225,6 +225,7 @@ function drawCommittee(committeeId) {
 /* ---------- sidebar rendering -------------------------------------------- */
 
 const PARTY_FULL = { D: "Democrats", R: "Republicans", I: "Independents" };
+const CHAMBER_LABEL = { house: "House", senate: "Senate" };
 
 // Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
 // then any other titled role; ties broken by committee rank.
@@ -287,6 +288,28 @@ function renderCommitteeList(committeeId, members) {
   // same House/Senate toggle here in the panel as on the map.
   const chambers = new Set(members.map((m) => m.chamber));
   const isJoint = chambers.has("house") && chambers.has("senate");
+
+  // Roster body. Single-chamber committees: leaders pinned, then majority /
+  // minority. Joint committees: break out by chamber first (House, then
+  // Senate), and within each chamber by party — leaders float to the top of
+  // their party group.
+  const partyRank = (m) => (m.roleTitle ? titleRank(m.roleTitle) : 100);
+  const chamberSection = (ch) => {
+    const cm = members.filter((m) => m.chamber === ch);
+    if (!cm.length) return "";
+    let h = `<li class="roster-chamber">${CHAMBER_LABEL[ch]} (${cm.length})</li>`;
+    for (const side of ["majority", "minority"]) {
+      const g = cm.filter((m) => m.side === side).sort((a, b) => partyRank(a) - partyRank(b) || byLast(a, b));
+      if (g.length) h += `<li class="roster-group">${PARTY_FULL[g[0].party] || g[0].party} (${g.length})</li>` + g.map(li).join("");
+    }
+    const oth = cm.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
+    if (oth.length) h += `<li class="roster-group">Other (${oth.length})</li>` + oth.map(li).join("");
+    return h;
+  };
+  const rosterBody = isJoint
+    ? chamberSection("house") + chamberSection("senate")
+    : `${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}`;
+
   const toggleHtml = isJoint
     ? `<div class="map-chamber">
          <span class="map-chamber-label">Map</span>
@@ -301,7 +324,7 @@ function renderCommitteeList(committeeId, members) {
     <h2 class="cx-name">${name}${pageLink}</h2>
     <p class="cx-count">${members.length} members</p>
     ${toggleHtml}
-    <ul class="roster">${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}</ul>`;
+    <ul class="roster">${rosterBody}</ul>`;
 
   el.querySelectorAll(".sidebar-toggle button[data-ch]").forEach((b) =>
     b.addEventListener("click", () => bucketAndShow(b.dataset.ch)));

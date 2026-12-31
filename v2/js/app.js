@@ -137,6 +137,7 @@ function drawCommittee(committeeId) {
 /* ---------- sidebar rendering -------------------------------------------- */
 
 const PARTY_FULL = { D: "Democrats", R: "Republicans", I: "Independents" };
+const CHAMBER_LABEL = { house: "House", senate: "Senate" };
 
 // Order among the pinned leaders: Chair, then Ranking Member, then Vice Chair,
 // then any other titled role; ties broken by committee rank.
@@ -190,6 +191,28 @@ function renderCommitteeList(committeeId, members) {
     ? `<li class="roster-group">Other (${other.length})</li>` + other.map(li).join("")
     : "";
 
+  // Joint committees break out by chamber first (House, then Senate), and
+  // within each chamber by party; single-chamber committees keep the pinned-
+  // leaders + majority / minority layout.
+  const chambers = new Set(members.map((m) => m.chamber));
+  const isJoint = chambers.has("house") && chambers.has("senate");
+  const partyRank = (m) => (m.roleTitle ? titleRank(m.roleTitle) : 100);
+  const chamberSection = (ch) => {
+    const cm = members.filter((m) => m.chamber === ch);
+    if (!cm.length) return "";
+    let h = `<li class="roster-chamber">${CHAMBER_LABEL[ch]} (${cm.length})</li>`;
+    for (const side of ["majority", "minority"]) {
+      const g = cm.filter((m) => m.side === side).sort((a, b) => partyRank(a) - partyRank(b) || byLast(a, b));
+      if (g.length) h += `<li class="roster-group">${PARTY_FULL[g[0].party] || g[0].party} (${g.length})</li>` + g.map(li).join("");
+    }
+    const oth = cm.filter((m) => m.side !== "majority" && m.side !== "minority").sort(byLast);
+    if (oth.length) h += `<li class="roster-group">Other (${oth.length})</li>` + oth.map(li).join("");
+    return h;
+  };
+  const rosterBody = isJoint
+    ? chamberSection("house") + chamberSection("senate")
+    : `${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}`;
+
   // Subtle link icon to the committee's official page — only when we have a URL.
   const pageLink = url
     ? ` <a class="cx-link" href="${url}" target="_blank" rel="noopener" title="Committee page" aria-label="Committee page">🔗</a>`
@@ -198,7 +221,7 @@ function renderCommitteeList(committeeId, members) {
   el.innerHTML = `
     <h2 class="cx-name">${name}${pageLink}</h2>
     <p class="cx-count">${members.length} members</p>
-    <ul class="roster">${leaders.map(li).join("")}${groupHtml("majority")}${groupHtml("minority")}${otherHtml}</ul>`;
+    <ul class="roster">${rosterBody}</ul>`;
 
   el.querySelectorAll("a.member[data-bioguide]").forEach((a) => {
     a.addEventListener("click", (e) => {
