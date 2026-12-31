@@ -185,8 +185,7 @@ main {
 
 /* "Basemaps" title above the Light/Streets radios in the layers control. */
 .leaflet-control-layers .layers-title {
-  font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.05em; color: var(--muted); margin: 1px 2px 5px;
+  font-size: 0.74rem; font-weight: 700; color: var(--muted); margin: 1px 2px 5px;
 }
 
 /* Map hover info box (top-right over the map) */
