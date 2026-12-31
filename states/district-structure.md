@@ -19,19 +19,41 @@ builds. Only 10 states have a multi-member chamber. Nebraska is unicameral
 
 | State | Lower chamber | Upper chamber |
 |-------|---------------|---------------|
-| Arizona | **Multi** — 2 per district | Single |
-| Idaho | **Multi** — 2 per district (seats A/B) | Single |
+| Arizona ✅ | **Multi** — 2 per district | Single |
+| Idaho ✅ | **Multi** — 2 per district (seats A/B → strip to share one polygon) | Single |
 | Maryland ✅ | **Multi** — up to 3 per district (sub-districts A/B/C) | Single |
 | New Hampshire | **Multi** — 1–11 per district (+ floterial districts) | Single |
-| New Jersey | **Multi** — 2 per district (Assembly) | Single |
-| North Dakota | **Multi** — 2 per district | Single |
-| South Dakota | **Multi** — 2 per district (a few single-member sub-districts) | Single |
+| New Jersey ✅ | **Multi** — 2 per district (Assembly) | Single |
+| North Dakota ✅ | **Multi** — 2 per district | Single |
+| South Dakota ✅ | **Multi** — 2 per district (a few single-member sub-districts) | Single |
 | Vermont | **Multi** — 1–2 per district | **Multi** — 1–3 per district |
-| Washington | **Multi** — 2 per district (posts 1 & 2) | Single |
+| Washington ✅ | **Multi** — 2 per district (posts 1 & 2) | Single |
 | West Virginia ✅ | Single | **Multi** — 2 per district (staggered) |
 
 New Hampshire's House is the hardest in the country (400 members, variable
 magnitudes, plus "floterial" districts that overlap other districts).
+
+## Build progress — 44 of 50 live
+
+Live at committeemaps.com/states/: all single-member states + the 2-per-district
+multi-member states (AZ, ID, NJ, ND, SD, WA — "Tier A"). Idaho needed a
+seat-letter strip (10A/10B → district 10); the generic alignment gate caught it.
+
+**Remaining 6, by tier:**
+- **Tier B — non-contiguous fit:** Alaska, Hawaii. Bounds-fit breaks (HI islands
+  spread; AK Aleutians cross the antimeridian; AK Senate uses letter districts).
+  Needs a per-state `fit` config (center/zoom/bounds).
+- **Tier C — named districts (crosswalk):** Massachusetts (districts like
+  "3rd Essex" don't match numeric Census codes). Needs a Census `NAMELSAD` →
+  OpenStates-name crosswalk. Vermont likely needs this too.
+- **Tier D — special models:** Nebraska (unicameral + nonpartisan → single-chamber,
+  no party colors); Vermont (multi-member *both* chambers + named districts);
+  New Hampshire (floterial/overlapping districts — the "one district per point"
+  model can't show overlaps; hardest, maybe out of scope).
+
+Reusable pieces to build once: a `fit` config knob (unlocks AK/HI), a crosswalk
+step (unlocks MA/VT), a unicameral+nonpartisan mode (NE), and a floterial
+decision (NH).
 
 ## All 50 states
 
