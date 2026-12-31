@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>State Committee Maps</title>
+  <meta name="description" content="Interactive maps of state-legislature committee membership. Choose a state." />
+  <style>
+    :root {
+      --teal: #2ba6cb; --teal-d: #2088a6;
+      --ink: #1b1b1f; --muted: #5c5f66; --line: #e3e3e8; --bg: #fafafa; --panel: #fff;
+      --nomap: #e5e8ec; --nomap-line: #fff;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.5; }
+    header { padding: 22px 20px 6px; text-align: center; }
+    h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 4px; }
+    header p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+    main { max-width: 860px; margin: 0 auto; padding: 8px 20px 40px; }
+
+    .mapwrap { position: relative; }
+    #usmap svg { width: 100%; height: auto; display: block; }
+    #usmap path { fill: var(--nomap); stroke: var(--nomap-line); stroke-width: 0.6; transition: fill 0.12s; }
+    #usmap path.has-map { fill: var(--teal); cursor: pointer; }
+    #usmap path.has-map:hover { fill: var(--teal-d); }
+
+    .tip {
+      position: absolute; pointer-events: none; z-index: 5; display: none;
+      background: rgba(27,27,31,0.92); color: #fff; font-size: 0.8rem; font-weight: 600;
+      padding: 4px 9px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -140%);
+    }
+    .tip .sub { display: block; font-weight: 400; opacity: 0.85; font-size: 0.72rem; }
+
+    .legend { display: flex; justify-content: center; gap: 20px; margin: 6px 0 20px; font-size: 0.82rem; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.08); }
+    .swatch.on { background: var(--teal); }
+    .swatch.off { background: var(--nomap); }
+
+    .statelist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .statelist a {
+      display: inline-block; text-decoration: none; color: #fff; background: var(--teal);
+      padding: 9px 18px; border-radius: 7px; font-weight: 600; font-size: 0.95rem;
+    }
+    .statelist a:hover { background: var(--teal-d); }
+    .statelist .soon { color: var(--muted); font-size: 0.85rem; align-self: center; }
+
+    footer { text-align: center; padding: 14px 20px 28px; font-size: 0.78rem; color: var(--muted); }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>State Committee Maps</h1>
+    <p>Interactive maps of state-legislature committee membership. Pick a state in teal.</p>
+  </header>
+
+  <main>
+    <div class="mapwrap">
+      <div id="usmap" role="img" aria-label="Map of the United States; states with committee maps are shaded teal"></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend">
+      <span><span class="swatch on"></span> Has a committee map</span>
+      <span><span class="swatch off"></span> Not yet</span>
+    </div>
+    <ul class="statelist" id="statelist"></ul>
+  </main>
+
+  <footer>
+    <p>Data: <a href="https://github.com/openstates/people" target="_blank" rel="noopener">OpenStates</a>
+       · Boundaries: U.S. Census Bureau · Questions? mroswell@gmail.com</p>
+  </footer>
+
+  <script>
+    // States that have a committee-map site under states/<abbr>/. Extend as more ship.
+    const AVAILABLE = { WV: "West Virginia", MD: "Maryland" };
+
+    // 2-letter -> full name, for hover labels on every state.
+    const NAMES = {
+      AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",
+      CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",
+      HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",
+      LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",
+      MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",
+      NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",
+      OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",
+      SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",
+      WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
+    };
+
+    const go = (abbr) => { window.location.href = abbr.toLowerCase() + "/"; };
+
+    async function init() {
+      const host = document.getElementById("usmap");
+      host.innerHTML = await (await fetch("data/us-states.svg")).text();
+      const tip = document.getElementById("tip");
+      const wrap = document.querySelector(".mapwrap");
+
+      host.querySelectorAll("path[id]").forEach((p) => {
+        const abbr = p.id;
+        const name = NAMES[abbr] || abbr;
+        const has = abbr in AVAILABLE;
+        if (has) p.classList.add("has-map");
+
+        p.addEventListener("mousemove", (e) => {
+          const r = wrap.getBoundingClientRect();
+          tip.style.left = e.clientX - r.left + "px";
+          tip.style.top = e.clientY - r.top + "px";
+          tip.innerHTML = name + (has ? '<span class="sub">View committee maps →</span>'
+                                        : '<span class="sub">No map yet</span>');
+          tip.style.display = "block";
+        });
+        p.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+        if (has) {
+          p.addEventListener("click", () => go(abbr));
+          p.style.cursor = "pointer";
+        }
+      });
+
+      // Text links below the map (clear + keyboard-accessible).
+      const list = document.getElementById("statelist");
+      const abbrs = Object.keys(AVAILABLE).sort((a, b) => AVAILABLE[a].localeCompare(AVAILABLE[b]));
+      list.innerHTML = abbrs.map((a) => `<li><a href="${a.toLowerCase()}/">${AVAILABLE[a]}</a></li>`).join("")
+        + '<li class="soon">More states coming.</li>';
+    }
+    init();
+  </script>
+</body>
+</html>
