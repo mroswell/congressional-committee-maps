@@ -77,7 +77,7 @@ a straightforward build.
 | Ohio | Single | Single | ✔ |
 | Oklahoma | Single | Single | ✔ |
 | Oregon | Single | Single | ✔ |
-| **Pennsylvania** | Single | Single | ✔ ← maybe next |
+| Pennsylvania ✅ | Single | Single | ✔ (built) |
 | Rhode Island | Single | Single | ✔ |
 | South Carolina | Single | Single | ✔ |
 | South Dakota | Multi (2) | Single | |
