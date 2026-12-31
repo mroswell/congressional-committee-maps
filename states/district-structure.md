@@ -47,7 +47,7 @@ a straightforward build.
 | California | Single | Single | ✔ |
 | Colorado | Single | Single | ✔ |
 | Connecticut | Single | Single | ✔ |
-| **Delaware** | Single | Single | ✔ ← next |
+| Delaware ✅ | Single | Single | ✔ (built) |
 | Florida | Single | Single | ✔ |
 | Georgia | Single | Single | ✔ |
 | Hawaii | Single | Single | ✔ |
