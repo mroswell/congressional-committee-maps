@@ -33,7 +33,7 @@ builds. Only 10 states have a multi-member chamber. Nebraska is unicameral
 New Hampshire's House is the hardest in the country (400 members, variable
 magnitudes, plus "floterial" districts that overlap other districts).
 
-## Build progress — ALL 50 states live 🎉
+## Build progress — ALL 50 states live 🎉 (complete)
 
 Live at committeemaps.com/states/:
 - **Single-member** states (the bulk).
@@ -48,13 +48,14 @@ Live at committeemaps.com/states/:
   for display, the canon used as the key. Vermont is also multi-member in both
   chambers, so the deepening applies there too.
 
-**Nebraska** (Tier D) is done — unicameral + nonpartisan: role type "legislature" maps to the house layer, Census SLDU is written as the house topo (no SLDL exists), config `unicameral` relabels the one pill and `fillColor` paints it green. Only **New Hampshire** is unbuilt (floterial/overlapping districts — out of scope for now).
+**Nebraska** and **New Hampshire** are done. NH was the hard one: its House "floterial" districts (overlay seats on top of base districts) have no Census geometry, so build-nh-geo.mjs pulls base/floterial/senate from NH GRANIT's ArcGIS REST service, and the app shows base vs floterial one layer at a time via a Base/Floterial toggle (the joint House/Senate toggle generalized into a house/senate/floterial "group" system). All 400 reps map.
 
 
-Reusable pieces built: a `fit` config knob (AK/HI), the named-district crosswalk
-(MA/VT), antimeridian unwrap + zero-padded-letter normCode (AK), and a
-unicameral+nonpartisan mode (`unicameral` + `fillColor` config, NE). Only a
-floterial decision (NH) remains.
+Reusable pieces built along the way: a `fit` config knob (AK/HI), the
+named-district crosswalk (MA/VT/NH), antimeridian unwrap + zero-padded-letter
+normCode (AK), a unicameral+nonpartisan mode (`unicameral` + `fillColor`, NE),
+and the map-"group" generalization (house/senate/floterial) behind the
+Base/Floterial and joint House/Senate toggles (NH). **All 50 states are live.**
 
 ## All 50 states
 
