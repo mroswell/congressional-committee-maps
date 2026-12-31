@@ -30,6 +30,7 @@ const state = {
 };
 
 let map, houseLayer, senateLayer, info, chamberToggle;
+let activeBase = "light"; // which basemap is showing; drives fill opacity
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -60,11 +61,17 @@ const faintDistrict = { fillColor: "#fff", fillOpacity: 0.45, weight: 1, color: 
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
 function coloredStyle(members) {
+  const multi = members.length >= 2;
+  // On the Light (near-white) basemap the fill needs to be fairly opaque or the
+  // blue/red look faded against the white. On Streets it stays translucent so
+  // the streets read through. Multi-member districts go a touch more opaque so
+  // the deeper color still shows.
+  const fillOpacity = activeBase === "streets"
+    ? (multi ? 0.85 : 0.62)
+    : (multi ? 0.92 : 0.82);
   return {
     fillColor: partyColor(members),
-    // Multi-member districts render more opaque so the deeper color isn't
-    // washed out by the transparency single-member districts use.
-    fillOpacity: members.length >= 2 ? 0.85 : 0.62,
+    fillOpacity,
     weight: 1,
     color: "#fff",
     opacity: 1,
@@ -588,6 +595,12 @@ async function init() {
   lightBase.addTo(map); // default
   L.control.layers({ Light: lightBase, Streets: streetBase }, null,
     { position: "topright", collapsed: false }).addTo(map);
+  // Fill opacity depends on the basemap, so re-style the shown districts when
+  // it changes.
+  map.on("baselayerchange", (e) => {
+    activeBase = e.name === "Streets" ? "streets" : "light";
+    if (state.shownChamber) showChamber(state.shownChamber).setStyle(styleDistrict);
+  });
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees

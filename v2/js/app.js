@@ -49,7 +49,9 @@ const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d
 function coloredStyle(members) {
   return {
     fillColor: partyColor(members),
-    fillOpacity: 0.72,
+    // The map only uses the near-white Light basemap, so keep the fill fairly
+    // opaque or the blue/red look faded against the white.
+    fillOpacity: 0.85,
     weight: 1,
     color: "#fff",
     opacity: 1,
