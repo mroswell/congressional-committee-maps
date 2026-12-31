@@ -22,6 +22,10 @@ const ZOOM_BOOST = CFG.zoomBoost || 0;
 // (non-contiguous: Hawaii's spread, Alaska's Aleutians cross the antimeridian):
 //   fit: { center: [lat, lng], zoom: N, minZoom: N }
 const FIT = CFG.fit || null;
+// Nebraska: unicameral (one chamber) + officially nonpartisan. fillColor paints
+// every district one colour (no party), unicameral relabels the single pill.
+const FILL_COLOR = CFG.fillColor || null;
+const UNICAMERAL = CFG.unicameral || false;
 
 const COLORS = { D: "#1a56db", R: "#d32f2f", I: "#00b0a7", mixed: "#84207c" };
 
@@ -52,7 +56,11 @@ function rgbToHex(rgb) {
 // reads purple, a lean tints toward the majority. Works for 1..n members, so a
 // single fill can carry a multi-member district (e.g. 2 senators per state).
 function partyColor(members) {
-  const rgbs = members.map((m) => hexToRgb(COLORS[m.party] || "#6b7280"));
+  // Nonpartisan states (Nebraska) paint every seat one colour; otherwise blend
+  // the members' party colours.
+  const rgbs = FILL_COLOR
+    ? members.map(() => hexToRgb(FILL_COLOR))
+    : members.map((m) => hexToRgb(COLORS[m.party] || "#6b7280"));
   const avg = [0, 1, 2].map((k) => rgbs.reduce((s, c) => s + c[k], 0) / rgbs.length);
   const depth = Math.min(members.length, 4);
   const factor = 1 - 0.2 * (depth - 1); // 1→1.0  2→0.80  3→0.60  4+→0.40
@@ -263,10 +271,11 @@ function renderCommitteeList(committeeId, members) {
 
   const li = (m) => {
     const where = `${m.state}-${m.districtName || m.district || "AL"}`;
+    const party = m.party && m.party !== "N" ? ` (${m.party})` : ""; // nonpartisan (N) shows no party
     const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
-    return `<li>
-      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
-      <span class="role">(${m.party}-${where})${role}</span>
+    return `<li data-district="${m.state}${m.district || ""}">
+      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}${party}</a>
+      <span class="role">${where}${role}</span>
     </li>`;
   };
   const byLast = (a, b) => (a.last || a.full).localeCompare(b.last || b.full);
@@ -419,6 +428,12 @@ function detailCard(m) {
 
 /* ---------- map interaction ---------------------------------------------- */
 
+// Bold the sidebar rows for a district key while that district is map-hovered.
+function hoverRows(districtKey, on) {
+  document.querySelectorAll(`#committee-list li[data-district="${districtKey}"]`)
+    .forEach((li) => li.classList.toggle("row-hover", on));
+}
+
 function onEachFeature(feature, layer) {
   layer.on({
     mouseover: (e) => {
@@ -427,11 +442,13 @@ function onEachFeature(feature, layer) {
       e.target.setStyle({ weight: 2.5, color: "#444" });
       e.target.bringToFront();
       info.update(members);
+      hoverRows(feature.properties.DISTRICT, true);
     },
     mouseout: (e) => {
       const base = feature.properties.DISTRICT ? styleDistrict : styleState;
       e.target.setStyle(base(feature));
       info.update();
+      hoverRows(feature.properties.DISTRICT, false);
     },
     click: () => {
       const members = membersFor(feature);
@@ -645,8 +662,13 @@ async function init() {
     { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
   );
   lightBase.addTo(map); // default
-  L.control.layers({ Light: lightBase, Streets: streetBase }, null,
+  const layersCtl = L.control.layers({ Light: lightBase, Streets: streetBase }, null,
     { position: "topright", collapsed: false }).addTo(map);
+  // Title above the Light/Streets radios.
+  const lc = layersCtl.getContainer();
+  const lcTitle = L.DomUtil.create("div", "layers-title");
+  lcTitle.textContent = "Basemaps";
+  lc.insertBefore(lcTitle, lc.firstChild);
   // Fill opacity depends on the basemap, so re-style the shown districts when
   // it changes.
   map.on("baselayerchange", (e) => {
@@ -676,6 +698,12 @@ async function init() {
 
   buildChamberMenus();
   wireChamberMenus();
+  // Unicameral (Nebraska): its one chamber rides the House layer/pill — relabel
+  // it plainly, since there's no second chamber to distinguish from.
+  if (UNICAMERAL) {
+    const b = document.getElementById("btn-house");
+    if (b && b.firstChild) b.firstChild.textContent = "Committees ";
+  }
 
   document.getElementById("subcommittee-select").addEventListener("change", (e) => {
     const subId = e.target.value;

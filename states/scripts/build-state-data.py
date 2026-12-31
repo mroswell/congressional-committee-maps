@@ -43,7 +43,10 @@ DATA = os.path.normpath(os.path.join(HERE, "..", STATE, "data"))
 SRC = os.path.join(DATA, "_openstates-" + STATE)
 
 PARTY = {"Republican": "R", "Democratic": "D", "Democrat": "D", "Independent": "I"}
-CHAMBER = {"lower": "house", "upper": "senate"}
+# Nebraska is unicameral ("legislature"); map it to "house" so it rides the
+# app's House-default layer (fit + default view). The geo build reads NE's SLDU
+# file but writes it as the house topo to match.
+CHAMBER = {"lower": "house", "upper": "senate", "legislature": "house"}
 
 
 def ensure_source(refresh=False):
@@ -76,7 +79,7 @@ def _date(v):
 
 
 def current_role(roles):
-    legi = [r for r in roles if r.get("type") in ("lower", "upper")]
+    legi = [r for r in roles if r.get("type") in ("lower", "upper", "legislature")]
     if not legi:
         return None
 
@@ -169,7 +172,7 @@ def build_committees(members):
                 "bioguide": pid, "role": role, "roleTitle": role_title(role),
                 "side": "majority" if members[pid]["party"] == majority else "minority",
             })
-        ctype = {"lower": "house", "upper": "senate"}.get(c.get("chamber"), "joint")
+        ctype = {"lower": "house", "upper": "senate", "legislature": "house"}.get(c.get("chamber"), "joint")
         links = c.get("links", []) or []
         committees.append({
             "id": c["id"], "name": c.get("name", ""), "type": ctype,

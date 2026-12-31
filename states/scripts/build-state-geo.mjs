@@ -104,5 +104,22 @@ async function buildChamber(name, { code, field, out }) {
   }
 }
 
+// Unicameral states (Nebraska): one Census file (SLDU) is the single chamber.
+// Write it as the house topo (the app's default layer) and leave an empty
+// senate topo so the app's fetch still succeeds.
+const UNICAMERAL = { ne: { code: "sldu", field: "SLDUST" } };
+const EMPTY_TOPO = JSON.stringify({
+  type: "Topology",
+  objects: { districts: { type: "GeometryCollection", geometries: [] } },
+  arcs: [],
+});
+
 await mkdir(DATA, { recursive: true });
-for (const [name, cfg] of Object.entries(CHAMBERS)) await buildChamber(name, cfg);
+if (UNICAMERAL[STATE]) {
+  const u = UNICAMERAL[STATE];
+  await buildChamber("legislature", { code: u.code, field: u.field, out: "districts.topo.json" });
+  await writeFile(join(DATA, "districts-senate.topo.json"), EMPTY_TOPO);
+  console.log(`${ABBR} districts-senate.topo.json  (empty — unicameral)`);
+} else {
+  for (const [name, cfg] of Object.entries(CHAMBERS)) await buildChamber(name, cfg);
+}

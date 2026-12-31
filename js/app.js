@@ -171,10 +171,12 @@ function renderCommitteeList(committeeId, members) {
 
   const li = (m) => {
     const where = m.chamber === "house" ? `${m.state}-${m.district || "AL"}` : m.state;
+    const key = m.chamber === "house" ? `${m.state}${m.district || ""}` : m.state;
+    const party = m.party ? ` (${m.party})` : "";
     const role = m.roleTitle ? ` · ${m.roleTitle}` : "";
-    return `<li>
-      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}</a>
-      <span class="role">(${m.party}-${where})${role}</span>
+    return `<li data-district="${key}">
+      <a href="#" class="member" data-bioguide="${m.bioguide}">${m.full}${party}</a>
+      <span class="role">${where}${role}</span>
     </li>`;
   };
   const byLast = (a, b) => (a.last || a.full).localeCompare(b.last || b.full);
@@ -314,7 +316,14 @@ function detailCard(m) {
 
 /* ---------- map interaction ---------------------------------------------- */
 
+// Bold the sidebar rows for a seat key (district or state) while it's hovered.
+function hoverRows(key, on) {
+  document.querySelectorAll(`#committee-list li[data-district="${key}"]`)
+    .forEach((li) => li.classList.toggle("row-hover", on));
+}
+
 function onEachFeature(feature, layer) {
+  const key = feature.properties.DISTRICT || feature.properties.STATE;
   layer.on({
     mouseover: (e) => {
       const members = membersFor(feature);
@@ -322,11 +331,13 @@ function onEachFeature(feature, layer) {
       e.target.setStyle({ weight: 2.5, color: "#444" });
       e.target.bringToFront();
       info.update(members);
+      hoverRows(key, true);
     },
     mouseout: (e) => {
       const base = feature.properties.DISTRICT ? styleDistrict : styleState;
       e.target.setStyle(base(feature));
       info.update();
+      hoverRows(key, false);
     },
     click: () => {
       const members = membersFor(feature);

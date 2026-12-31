@@ -2,8 +2,8 @@
   --blue: #1a56db;
   --red: #d32f2f;
   --teal: #00b0a7;
-  --teal-btn: #2ba6cb;   /* Foundation-style chamber buttons */
-  --teal-btn-d: #2088a6;
+  --teal-btn: #2e7d32;   /* chamber buttons (green, matches the states index) */
+  --teal-btn-d: #1f5d24;
   --purple: #84207c;
   --ink: #1b1b1f;
   --muted: #5c5f66;
@@ -183,6 +183,12 @@ main {
 }
 .map-chamber .chamber-toggle { box-shadow: none; }
 
+/* "Basemaps" title above the Light/Streets radios in the layers control. */
+.leaflet-control-layers .layers-title {
+  font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted); margin: 1px 2px 5px;
+}
+
 /* Map hover info box (top-right over the map) */
 .info {
   padding: 8px 12px;
@@ -215,6 +221,8 @@ main {
 #committee-list .roster-chamber:first-child { margin-top: 2px; padding-top: 0; border-top: 0; }
 /* Under a chamber header the first party group needs no extra top rule. */
 #committee-list .roster-chamber + .roster-group { border-top: 0; padding-top: 2px; margin-top: 4px; }
+/* Bold a roster row while its district is hovered on the map. */
+#committee-list li.row-hover { font-weight: 700; }
 #committee-list a.member { color: var(--blue); text-decoration: none; font-weight: 550; }
 #committee-list a.member:hover { text-decoration: underline; }
 #committee-list .role { color: var(--muted); }
