@@ -180,17 +180,28 @@ function syncChamberToggles(group) {
     b.classList.toggle("active", b.dataset.ch === group));
 }
 
-// The toggle a committee needs: >1 geography (joint = house+senate, or NH House
-// = base+floterial) gets a toggle; one geography gets none. House reads "Base"
-// when floterial seats are also present.
+// The map geographies a committee covers — limited to those its TYPE implies, so
+// a stray cross-chamber member (e.g. OpenStates linking the wrong "Patrick Long",
+// a House rep, onto NH's Senate Judiciary) doesn't add a confusing toggle. A
+// Senate committee shows only senate; a House committee shows base (+ floterial
+// for NH); a joint committee shows both chambers.
 const GROUP_ORDER = ["house", "floterial", "senate"];
-function committeeToggleGroups(members) {
+const ALLOWED_GROUPS = {
+  joint: ["house", "floterial", "senate"], house: ["house", "floterial"], senate: ["senate"],
+};
+function committeeGroups(members, type) {
   const present = new Set(members.map(memberGroup));
-  const groups = GROUP_ORDER.filter((g) => present.has(g));
+  const allowed = ALLOWED_GROUPS[type] || GROUP_ORDER;
+  return GROUP_ORDER.filter((g) => present.has(g) && allowed.includes(g));
+}
+// Toggle buttons for a committee that spans two geographies; none otherwise.
+// House reads "Base" when floterial seats are also present.
+function toggleButtons(groups) {
   if (groups.length < 2) return [];
-  const label = { house: present.has("floterial") ? "Base" : "House", floterial: "Floterial", senate: "Senate" };
+  const label = { house: groups.includes("floterial") ? "Base" : "House", floterial: "Floterial", senate: "Senate" };
   return groups.map((g) => ({ group: g, label: label[g] }));
 }
+const committeeType = (id) => (state.committees.find((c) => c.id === id) || {}).type;
 
 /* ---------- permalinks ---------------------------------------------------- */
 
@@ -221,7 +232,7 @@ function syncUrl() {
   p.set("type", c.type);
   p.set("committee", slugify(c.name));
   const members = (state.membership[c.id] || []).map((e) => state.members[e.bioguide]).filter(Boolean);
-  if (committeeToggleGroups(members).length > 1) p.set("map", state.shownChamber);
+  if (committeeGroups(members, c.type).length > 1) p.set("map", state.shownChamber);
   history.replaceState(null, "", "?" + p.toString());
 }
 
@@ -253,14 +264,10 @@ function drawCommittee(committeeId) {
     if (!m) continue;
     resolved.push({ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side });
   }
-  // Default geography: Senate committee -> Senate; otherwise the first group
-  // present (base House, then floterial). A committee spanning two geographies
-  // gets a toggle.
-  const present = new Set(resolved.map(memberGroup));
-  const defaultGroup = committee && committee.type === "senate"
-    ? "senate" : (GROUP_ORDER.find((g) => present.has(g)) || "house");
-  bucketAndShow(defaultGroup);
-  if (chamberToggle) chamberToggle.setGroups(committeeToggleGroups(resolved));
+  // The geographies this committee covers (per its type); default to the first.
+  const groups = committeeGroups(resolved, committee ? committee.type : "house");
+  bucketAndShow(groups[0] || "house");
+  if (chamberToggle) chamberToggle.setGroups(toggleButtons(groups));
   renderCommitteeList(committeeId, resolved);
 }
 
@@ -337,7 +344,7 @@ function renderCommitteeList(committeeId, members) {
   // Committees spanning two geographies (joint House/Senate, or NH House =
   // base + floterial) break the roster out by group with a map toggle here in
   // the panel; single-geography committees just group by party.
-  const tg = committeeToggleGroups(members);
+  const tg = toggleButtons(committeeGroups(members, committeeType(committeeId)));
   const groupSection = (group, label) => {
     const cm = members.filter((m) => memberGroup(m) === group);
     return cm.length ? `<li class="roster-chamber">${label} (${cm.length})</li>` + partyGroups(cm) : "";
