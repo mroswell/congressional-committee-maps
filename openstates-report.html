@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Utility page: keep it out of search indexes. Also Disallowed in robots.txt. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>OpenStates data updates &middot; Committee Maps</title>
+  <meta name="description" content="Plain-language log of OpenStates people-data changes that affect these committee maps." />
+  <style>
+    :root {
+      --accent: #2e7d32; --accent-d: #1f5d24;
+      --ink: #1b1b1f; --muted: #5c5f66; --line: #e3e3e8; --bg: #fafafa; --panel: #fff;
+      --chip: #eef3ee; --chip-line: #cfe0cf;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.5; }
+    header { padding: 26px 20px 8px; max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 6px; }
+    header p { color: var(--muted); margin: 0; font-size: 0.92rem; }
+    header p a { color: var(--accent); }
+    main { max-width: 760px; margin: 0 auto; padding: 10px 20px 48px; }
+
+    .update {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px 18px; margin: 0 0 16px;
+    }
+    .update .date { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .update h2 { font-size: 1.08rem; font-weight: 650; margin: 3px 0 6px; }
+    .update .summary { margin: 0 0 12px; font-size: 0.95rem; }
+    .update .meta { font-size: 0.82rem; color: var(--muted); margin: 0 0 10px; }
+    .update .meta a { color: var(--accent); }
+
+    .states-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      display: inline-block; font-size: 0.82rem; font-weight: 600; text-decoration: none;
+      padding: 4px 10px; border-radius: 20px; background: var(--chip);
+      border: 1px solid var(--chip-line); color: var(--accent-d);
+    }
+    a.chip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .chip.nomap { background: #f1f1f3; border-color: var(--line); color: var(--muted); font-weight: 500; }
+
+    .empty, .footnote { color: var(--muted); font-size: 0.9rem; }
+    footer { max-width: 760px; margin: 0 auto; padding: 8px 20px 40px; font-size: 0.78rem; color: var(--muted); }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OpenStates data updates</h1>
+    <p>Plain-language log of changes to the
+       <a href="https://github.com/openstates/people" target="_blank" rel="noopener">OpenStates people data</a>
+       that feed these committee maps. Newest first. Legislators and committee rosters come from OpenStates;
+       district shapes come from the U.S. Census and don't change here.</p>
+  </header>
+
+  <main id="list">
+    <p class="empty">Loading updates&hellip;</p>
+  </main>
+
+  <footer>
+    <p>A tick ✓ means a map exists for that state, so its data may have shifted &mdash; click to view.
+       Plain chips are jurisdictions without a map yet. Questions? mroswell@gmail.com</p>
+  </footer>
+
+  <script>
+    // The 50 states that have a map under /states/<abbr>/. Impacted jurisdictions
+    // outside this set (DC, territories) render as plain, unlinked chips.
+    const HAS_MAP = new Set(["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"]);
+    const NAMES = {
+      AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",
+      DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",GU:"Guam",HI:"Hawaii",ID:"Idaho",
+      IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",
+      MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",
+      NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",
+      ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",PR:"Puerto Rico",RI:"Rhode Island",
+      SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",
+      VI:"U.S. Virgin Islands",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",AS:"American Samoa",MP:"Northern Mariana Islands"
+    };
+
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c]));
+    const fmtDate = (iso) => {
+      const d = new Date(iso + "T00:00:00");
+      return isNaN(d) ? iso : d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    };
+
+    function chip(abbr) {
+      const name = NAMES[abbr] || abbr;
+      if (HAS_MAP.has(abbr)) {
+        return `<a class="chip" href="/states/${abbr.toLowerCase()}/" title="View ${esc(name)} committee maps">✓ ${esc(name)}</a>`;
+      }
+      return `<span class="chip nomap" title="No map yet">${esc(name)}</span>`;
+    }
+
+    function renderUpdate(u) {
+      const states = (u.states || []).slice().sort((a, b) => (NAMES[a] || a).localeCompare(NAMES[b] || b));
+      const bits = [];
+      if (u.people) bits.push(`${u.people} ${u.people === 1 ? "person" : "people"}`);
+      if (u.files) bits.push(`${u.files} file${u.files === 1 ? "" : "s"} changed`);
+      const meta = [
+        bits.join(" · "),
+        u.url ? `<a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.ref || "source")} ↗</a>` : (u.ref ? esc(u.ref) : "")
+      ].filter(Boolean).join(" &middot; ");
+      return `<article class="update">
+        <div class="date">${esc(fmtDate(u.date))}</div>
+        <h2>${esc(u.title || "OpenStates update")}</h2>
+        ${u.summary ? `<p class="summary">${esc(u.summary)}</p>` : ""}
+        ${meta ? `<p class="meta">${meta}</p>` : ""}
+        ${states.length ? `<div class="states-label">States affected</div><div class="chips">${states.map(chip).join("")}</div>` : ""}
+      </article>`;
+    }
+
+    async function init() {
+      const host = document.getElementById("list");
+      try {
+        const data = await (await fetch("openstates-updates.json", { cache: "no-store" })).json();
+        const updates = (data.updates || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        host.innerHTML = updates.length
+          ? updates.map(renderUpdate).join("")
+          : '<p class="empty">No updates recorded yet.</p>';
+      } catch (e) {
+        host.innerHTML = '<p class="empty">Could not load updates.</p>';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+# Internal maintenance report — keep out of search indexes.
+Disallow: /openstates-report.html
+Disallow: /openstates-updates.json

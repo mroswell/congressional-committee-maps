@@ -1,0 +1,17 @@
+{
+  "source": "https://github.com/openstates/people",
+  "note": "Human-readable log of OpenStates people-data changes that affect these maps. Newest first. Seeded manually; the openstates-sync workflow appends entries automatically.",
+  "generated": "2027-01-01",
+  "updates": [
+    {
+      "date": "2026-12-29",
+      "title": "Retire six members who left office in November and December",
+      "summary": "Six legislators were still listed as active after they had left office. Their actual end dates were set, they were moved to retired status, and the seats they vacated were marked accordingly.",
+      "states": ["DC", "MS", "NC", "ND", "TX"],
+      "people": 6,
+      "files": 8,
+      "ref": "PR #4533",
+      "url": "https://github.com/openstates/people/pull/4533"
+    }
+  ]
+}
