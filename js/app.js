@@ -505,7 +505,107 @@ function showChamber(chamber) {
   on.bringToFront();
 }
 
+// Every state (abbr -> name) for the menu submenu. Territories can be added
+// under their own group later. Mirrors states/shared/app.js.
+const US_STATES = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+  CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
+  HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas",
+  KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts",
+  MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+  NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico",
+  NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma",
+  OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina",
+  SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
+  VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
+const DEFAULT_MENU_STATES = ["MD", "WV", "PA"];
+
+// The three states shown in the menu submenu (shared with the state apps via
+// same-origin localStorage, so setting them on any state page applies here too).
+function getMenuStates() {
+  try {
+    const s = JSON.parse(localStorage.getItem("cm.menuStates"));
+    if (Array.isArray(s) && s.length === 3 && s.every((a) => US_STATES[a])) return s;
+  } catch (e) { /* fall through to default */ }
+  return DEFAULT_MENU_STATES.slice();
+}
+
+// Hamburger menu (header, far left; desktop too) for moving between the federal
+// app and the state apps. Absolute paths work since the site is at domain root.
+function buildNav() {
+  const header = document.querySelector("header");
+  if (!header) return;
+  const nav = document.createElement("div");
+  nav.className = "nav";
+  nav.innerHTML =
+    '<button type="button" class="nav-btn" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="Menu">' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
+    '</button>' +
+    '<nav class="nav-menu" hidden>' +
+      '<a href="/" class="nav-item nav-head">Congressional Committee Maps</a>' +
+      '<a href="/states/" class="nav-item nav-head">State Legislative Maps</a>' +
+      '<div class="nav-sub"></div>' +
+    '</nav>';
+  header.insertBefore(nav, header.firstChild);
+  const btn = nav.querySelector(".nav-btn");
+  const menu = nav.querySelector(".nav-menu");
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+  menu.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setOpen(false));
+  renderNavSub();
+}
+
+// (Re)build the three-state submenu from the saved/default menu states.
+function renderNavSub() {
+  const sub = document.querySelector(".nav-sub");
+  if (!sub) return;
+  sub.innerHTML = getMenuStates().map((a) =>
+    `<a href="/states/${a.toLowerCase()}/" class="nav-item nav-state">${US_STATES[a]}</a>`).join("") +
+    '<a href="/states/" class="nav-item nav-all">All states &rarr;</a>';
+}
+
+// Settings gear (header, right). The federal map has no basemap picker, so the
+// only setting here is which three states appear in the menu submenu — shared
+// with the state apps via same-origin localStorage.
+function buildSettings() {
+  const header = document.querySelector("header");
+  if (!header) return;
+  const menuSel = getMenuStates();
+  const stateOptions = (sel) => Object.keys(US_STATES).map((a) =>
+    `<option value="${a}"${a === sel ? " selected" : ""}>${US_STATES[a]}</option>`).join("");
+  const wrap = document.createElement("div");
+  wrap.className = "settings";
+  wrap.innerHTML =
+    '<button type="button" class="settings-btn" aria-haspopup="true" aria-expanded="false" aria-label="Settings" title="Settings">' +
+      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.39.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>' +
+    '</button>' +
+    '<div class="settings-panel" hidden>' +
+      '<div class="settings-col">' +
+        '<div class="settings-label">States in menu</div>' +
+        `<select class="settings-state" data-slot="0">${stateOptions(menuSel[0])}</select>` +
+        `<select class="settings-state" data-slot="1">${stateOptions(menuSel[1])}</select>` +
+        `<select class="settings-state" data-slot="2">${stateOptions(menuSel[2])}</select>` +
+      '</div>' +
+    "</div>";
+  header.appendChild(wrap);
+  const btn = wrap.querySelector(".settings-btn");
+  const panel = wrap.querySelector(".settings-panel");
+  const setOpen = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(panel.hidden); });
+  panel.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setOpen(false));
+  const stateSels = wrap.querySelectorAll(".settings-state");
+  stateSels.forEach((sel) => sel.addEventListener("change", () => {
+    localStorage.setItem("cm.menuStates", JSON.stringify(Array.from(stateSels).map((s) => s.value)));
+    renderNavSub();
+  }));
+}
+
 async function init() {
+  buildNav();
+  buildSettings();
   const base = "data/";
   const [committees, membership, members, districts, states] = await Promise.all([
     fetch(base + "committees.json").then((r) => r.json()),

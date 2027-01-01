@@ -84,13 +84,61 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 /* Darken the pill whose chamber's committee is currently shown. */
 .fbtn.active { background: var(--teal-btn-d); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25); }
 
-/* Cross-link to the state maps, top-right of the header. */
-.site-link {
-  margin-left: auto; align-self: center; white-space: nowrap;
-  font-size: 0.86rem; font-weight: 600; text-decoration: none;
-  color: var(--teal-btn); padding: 6px 2px;
+/* Hamburger menu (header, far left) — cross-navigation between the federal
+   and state apps. Shown on desktop too. */
+.nav { position: relative; align-self: flex-start; order: -1; }
+.nav-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 9px;
+  padding: 7px 9px; cursor: pointer; color: var(--muted);
+  transition: color 0.12s, background 0.12s;
 }
-.site-link:hover { color: var(--teal-btn-d); text-decoration: underline; }
+.nav-btn:hover { background: #f1f3f5; color: var(--ink); }
+.nav-btn svg { display: block; }
+.nav-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 1300;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); padding: 6px; min-width: 232px;
+}
+.nav-menu[hidden] { display: none; }
+.nav-item {
+  display: block; text-decoration: none; color: var(--ink); font-size: 0.9rem;
+  padding: 7px 10px; border-radius: 6px; white-space: nowrap;
+}
+.nav-item:hover { background: #f1f3f5; }
+.nav-head { font-weight: 650; }
+.nav-sub { border-top: 1px solid var(--line); margin: 5px 6px 2px; padding-top: 5px; }
+.nav-sub .nav-state { padding-left: 22px; font-size: 0.86rem; color: var(--muted); }
+.nav-sub .nav-state:hover { color: var(--ink); }
+.nav-all { padding-left: 22px; font-size: 0.82rem; color: var(--teal-btn); font-weight: 600; }
+
+/* Settings gear (header, right) + its popup panel. */
+.settings { margin-left: auto; position: relative; align-self: flex-start; }
+.settings-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 9px;
+  padding: 7px; cursor: pointer; color: var(--muted);
+  transition: color 0.12s, background 0.12s;
+}
+.settings-btn:hover { background: #f1f3f5; color: var(--ink); }
+.settings-btn svg { display: block; }
+.settings-panel {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 1300;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); padding: 10px 12px;
+  display: flex; gap: 20px;
+}
+.settings-panel[hidden] { display: none; }
+.settings-col { min-width: 150px; }
+.settings-label {
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px;
+}
+.settings-state {
+  display: block; width: 168px; min-width: 0; max-width: none; margin: 0 0 7px;
+  font: inherit; font-size: 0.86rem; padding: 5px 7px;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+}
 .fbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .fbtn .raq { opacity: 0.9; margin-left: 4px; }
 
