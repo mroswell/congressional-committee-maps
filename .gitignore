@@ -1,3 +1,6 @@
 bower-components/backbone
 
 .superpowers/
+
+# Transient note written by openstates-sync.py for the workflow's issue step.
+.openstates-sync-flags.md

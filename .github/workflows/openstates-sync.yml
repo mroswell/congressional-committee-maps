@@ -1,0 +1,72 @@
+name: OpenStates data sync
+
+# Daily: refresh member/committee data from openstates/people for the built
+# states, with a sanity gate, and log each change on openstates-report.html.
+# A commit here triggers the normal Pages deploy. Manual runs: Actions ->
+# "OpenStates data sync" -> Run workflow.
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: write   # commit refreshed data
+  issues: write     # open an issue when a state is flagged
+
+concurrency:
+  group: openstates-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps
+        run: pip install --quiet pyyaml
+
+      - id: sync
+        name: Run sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python states/scripts/openstates-sync.py
+
+      - id: commit
+        name: Commit & push refreshed data
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "data: openstates sync — ${{ steps.sync.outputs.summary }}"
+            git push
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No file changes to commit."
+          fi
+
+      # A push by GITHUB_TOKEN doesn't trigger the on:push Pages deploy, so kick
+      # it explicitly (pages.yml has workflow_dispatch).
+      - name: Trigger Pages deploy
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml
+
+      - name: Open issue for flagged states
+        if: steps.sync.outputs.flagged != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "OpenStates sync flagged states ($(date -u +%Y-%m-%d))" \
+            --body-file .openstates-sync-flags.md \
+            --label "data" || \
+          gh issue create \
+            --title "OpenStates sync flagged states ($(date -u +%Y-%m-%d))" \
+            --body-file .openstates-sync-flags.md
