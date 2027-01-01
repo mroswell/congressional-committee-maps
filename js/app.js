@@ -19,6 +19,7 @@ const state = {
 };
 
 let map, districtLayer, stateLayer, info;
+let activeBase = "light"; // which basemap is showing; drives fill opacity
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -47,11 +48,18 @@ const faintDistrict = { fillOpacity: 0, weight: 1, color: "#8d949d", opacity: 1 
 const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d949d", opacity: 1 };
 
 function coloredStyle(members) {
+  // Fill opacity tracks the basemap: light canvas -> fairly opaque (or party
+  // colors look faded against white); streets/topo (busy) -> more translucent;
+  // dark/satellite -> near-opaque. `multi` = a seat shared by 2+ (e.g. a state's
+  // two senators).
+  const multi = members.length > 1;
+  let fillOpacity;
+  if (activeBase === "streets") fillOpacity = multi ? 0.85 : 0.62;
+  else if (activeBase === "dark") fillOpacity = multi ? 1.0 : 0.92;
+  else fillOpacity = multi ? 0.92 : 0.85;
   return {
     fillColor: partyColor(members),
-    // The map only uses the near-white Light basemap, so keep the fill fairly
-    // opaque or the blue/red look faded against the white.
-    fillOpacity: 0.85,
+    fillOpacity,
     weight: 1,
     color: "#fff",
     opacity: 1,
@@ -360,7 +368,7 @@ function buildInfoControl() {
       this._div.innerHTML = "";
       return;
     }
-    this._div.innerHTML = members
+    this._div.innerHTML = '<div class="info-box">' + members
       .map((m) => {
         const where = m.chamber === "house"
           ? `${m.state}-${m.district || "AL"}`
@@ -368,7 +376,7 @@ function buildInfoControl() {
         const role = m.roleTitle ? `, ${m.roleTitle}` : "";
         return `<div><span class="nm">${m.full}</span> (${m.party}-${where})${role}</div>`;
       })
-      .join("");
+      .join("") + "</div>";
   };
   return ctl;
 }
@@ -569,10 +577,12 @@ function renderNavSub() {
 // Settings gear (header, right). The federal map has no basemap picker, so the
 // only setting here is which three states appear in the menu submenu — shared
 // with the state apps via same-origin localStorage.
-function buildSettings() {
+function buildSettings(baseLayers) {
   const header = document.querySelector("header");
   if (!header) return;
   const menuSel = getMenuStates();
+  const savedBase = localStorage.getItem("cm.basemap") || "Light";
+  const showPicker = localStorage.getItem("cm.showPicker") !== "0"; // on by default
   const stateOptions = (sel) => Object.keys(US_STATES).map((a) =>
     `<option value="${a}"${a === sel ? " selected" : ""}>${US_STATES[a]}</option>`).join("");
   const wrap = document.createElement("div");
@@ -588,6 +598,13 @@ function buildSettings() {
         `<select class="settings-state" data-slot="1">${stateOptions(menuSel[1])}</select>` +
         `<select class="settings-state" data-slot="2">${stateOptions(menuSel[2])}</select>` +
       '</div>' +
+      '<div class="settings-col">' +
+        '<div class="settings-label">Default basemap</div>' +
+        Object.keys(baseLayers).map((n) =>
+          `<label class="settings-opt"><input type="radio" name="cm-base" value="${n}"${n === savedBase ? " checked" : ""}> ${n}</label>`).join("") +
+        '<div class="settings-sep"></div>' +
+        `<label class="settings-opt"><input type="checkbox" name="cm-picker"${showPicker ? " checked" : ""}> Show basemap picker</label>` +
+      '</div>' +
     "</div>";
   header.appendChild(wrap);
   const btn = wrap.querySelector(".settings-btn");
@@ -601,11 +618,29 @@ function buildSettings() {
     localStorage.setItem("cm.menuStates", JSON.stringify(Array.from(stateSels).map((s) => s.value)));
     renderNavSub();
   }));
+  wrap.querySelectorAll('input[name="cm-base"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      localStorage.setItem("cm.basemap", r.value); // persist the default
+      for (const [n, lyr] of Object.entries(baseLayers)) {        // apply it live
+        if (n === r.value && !map.hasLayer(lyr)) lyr.addTo(map);
+        else if (n !== r.value && map.hasLayer(lyr)) map.removeLayer(lyr);
+      }
+      map.fire("baselayerchange", { name: r.value, layer: baseLayers[r.value] });
+    }));
+  wrap.querySelector('input[name="cm-picker"]').addEventListener("change", (e) => {
+    localStorage.setItem("cm.showPicker", e.target.checked ? "1" : "0");
+    setPickerVisible(e.target.checked);
+  });
+}
+
+// Show or hide the on-map basemap picker (the Leaflet layers control).
+function setPickerVisible(on) {
+  const ctl = document.querySelector(".leaflet-control-layers");
+  if (ctl) ctl.style.display = on ? "" : "none";
 }
 
 async function init() {
   buildNav();
-  buildSettings();
   const base = "data/";
   const [committees, membership, members, districts, states] = await Promise.all([
     fetch(base + "committees.json").then((r) => r.json()),
@@ -623,14 +658,32 @@ async function init() {
     maxZoom: 11,
   }).setView([39.5, -98.5], 4);
 
-  // Light basemap: a muted gray canvas so land/water read faintly beneath the
-  // colored polygons (and show through where districts/states clip the water).
-  // Esri's World Light Gray is free and needs no API key (CARTO's public
-  // Positron tiles now watermark "API KEY REQUIRED").
-  L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 16, attribution: "Tiles &copy; Esri" }
-  ).addTo(map);
+  // Basemaps — same data-driven set as the state maps (all free, no API key).
+  // `fill` tells coloredStyle how opaque the colored polygons should be.
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+  const USGS = "https://basemap.nationalmap.gov/arcgis/rest/services";
+  const BASEMAPS = {
+    Light:                 { fill: "light",   url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 16, attribution: "Tiles &copy; Esri" } },
+    "Streets (Esri)":      { fill: "streets", url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
+    "Streets (OSM)":       { fill: "streets", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", options: { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" } },
+    "Topographic (Esri)":  { fill: "streets", url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
+    "Topographic (USGS)":  { fill: "streets", url: `${USGS}/USGSTopo/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 16, attribution: "USGS The National Map" } },
+    Satellite:             { fill: "dark",    url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Imagery &copy; Esri" } },
+  };
+  const baseLayers = {};
+  for (const [n, b] of Object.entries(BASEMAPS)) baseLayers[n] = L.tileLayer(b.url, b.options);
+  const savedBase = localStorage.getItem("cm.basemap");
+  const startBase = baseLayers[savedBase] ? savedBase : "Light";
+  baseLayers[startBase].addTo(map);
+  activeBase = (BASEMAPS[startBase] || {}).fill || "light";
+  // Fill opacity depends on the basemap, so re-style the shown polygons when it
+  // changes (from the on-map picker or the Settings default).
+  map.on("baselayerchange", (e) => {
+    activeBase = (BASEMAPS[e.name] || {}).fill || "light";
+    districtLayer.setStyle(styleDistrict);
+    stateLayer.setStyle(styleState);
+  });
+  buildSettings(baseLayers);
 
   stateLayer = L.geoJSON(states, { style: faintState, onEachFeature });
   districtLayer = L.geoJSON(districts, { style: faintDistrict, onEachFeature });
@@ -638,6 +691,16 @@ async function init() {
 
   info = buildInfoControl();
   info.addTo(map);
+
+  // On-map basemap picker, added after the info box so it sits just below the
+  // hover readout (top-right). Live switching only; the default lives in Settings.
+  const layersCtl = L.control.layers(baseLayers, null,
+    { position: "topright", collapsed: false }).addTo(map);
+  const lcTitle = L.DomUtil.create("div", "layers-title");
+  lcTitle.textContent = "Basemaps";
+  const lc = layersCtl.getContainer();
+  lc.insertBefore(lcTitle, lc.firstChild);
+  if (localStorage.getItem("cm.showPicker") === "0") lc.style.display = "none";
 
   buildChamberMenus();
   wireChamberMenus();

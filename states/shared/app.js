@@ -626,17 +626,17 @@ function buildSettings(baseLayers) {
     '</button>' +
     '<div class="settings-panel" hidden>' +
       '<div class="settings-col">' +
+        '<div class="settings-label">States in menu</div>' +
+        `<select class="settings-state" data-slot="0">${stateOptions(menuSel[0])}</select>` +
+        `<select class="settings-state" data-slot="1">${stateOptions(menuSel[1])}</select>` +
+        `<select class="settings-state" data-slot="2">${stateOptions(menuSel[2])}</select>` +
+      '</div>' +
+      '<div class="settings-col">' +
         '<div class="settings-label">Default basemap</div>' +
         Object.keys(baseLayers).map((n) =>
           `<label class="settings-opt"><input type="radio" name="cm-base" value="${n}"${n === saved ? " checked" : ""}> ${n}</label>`).join("") +
         '<div class="settings-sep"></div>' +
         `<label class="settings-opt"><input type="checkbox" name="cm-picker"${showPicker ? " checked" : ""}> Show basemap picker</label>` +
-      '</div>' +
-      '<div class="settings-col">' +
-        '<div class="settings-label">States in menu</div>' +
-        `<select class="settings-state" data-slot="0">${stateOptions(menuSel[0])}</select>` +
-        `<select class="settings-state" data-slot="1">${stateOptions(menuSel[1])}</select>` +
-        `<select class="settings-state" data-slot="2">${stateOptions(menuSel[2])}</select>` +
       '</div>' +
     "</div>";
   header.appendChild(wrap);
