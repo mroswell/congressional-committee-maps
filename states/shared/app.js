@@ -563,7 +563,7 @@ const US_STATES = {
   SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
   VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
-const DEFAULT_MENU_STATES = ["MD", "WV", "PA", "VA"];
+const DEFAULT_MENU_STATES = ["MD", "DE", "NJ", "PA"];
 
 // The four states shown in the menu's "State Legislative Maps" submenu.
 function getMenuStates() {
@@ -627,6 +627,10 @@ function buildNav() {
   btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(menu.hidden); });
   menu.addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", () => setOpen(false));
+  // Open on hover too (desktop); a short close delay bridges the button->menu gap.
+  let navTimer;
+  nav.addEventListener("mouseenter", () => { clearTimeout(navTimer); setOpen(true); });
+  nav.addEventListener("mouseleave", () => { navTimer = setTimeout(() => setOpen(false), 180); });
   renderNavSub();
 }
 

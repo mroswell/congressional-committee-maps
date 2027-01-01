@@ -135,7 +135,7 @@
     // Hamburger menu + settings gear (same as the map pages). NAMES doubles as
     // the abbr->name list for the state pickers. Menu states shared via
     // same-origin localStorage.
-    const DEFAULT_MENU_STATES = ["MD", "WV", "PA", "VA"];
+    const DEFAULT_MENU_STATES = ["MD", "DE", "NJ", "PA"];
     const BASEMAP_NAMES = ["Light", "Streets (Esri)", "Streets (OSM)", "Topographic (Esri)", "Topographic (USGS)", "Satellite"];
     function getMenuStates() {
       try {
@@ -223,6 +223,12 @@
       };
       wire(nav, ".nav-btn", ".nav-menu");
       wire(settings, ".settings-btn", ".settings-panel");
+      // Hamburger also opens on hover (desktop); short close delay bridges the gap.
+      let navTimer;
+      const navMenu = nav.querySelector(".nav-menu"), navBtn = nav.querySelector(".nav-btn");
+      const navOpen = (o) => { navMenu.hidden = !o; navBtn.setAttribute("aria-expanded", String(o)); };
+      nav.addEventListener("mouseenter", () => { clearTimeout(navTimer); navOpen(true); });
+      nav.addEventListener("mouseleave", () => { navTimer = setTimeout(() => navOpen(false), 180); });
       const stateSels = settings.querySelectorAll(".settings-state");
       stateSels.forEach((sel) => sel.addEventListener("change", () => {
         localStorage.setItem("cm.menuStates", JSON.stringify(Array.from(stateSels).map((s) => s.value)));

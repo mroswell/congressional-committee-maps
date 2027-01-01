@@ -18,8 +18,9 @@ const state = {
   stateMembers: {}, // STATE abbrev ("WA") -> [member]
 };
 
-let map, districtLayer, stateLayer, info;
+let map, districtLayer, stateLayer, info, chamberToggle;
 let activeBase = "light"; // which basemap is showing; drives fill opacity
+let restoring = false; // true while restoring from the URL, to avoid URL thrash
 
 /* ---------- styling helpers ---------------------------------------------- */
 
@@ -131,17 +132,96 @@ function drawCommittee(committeeId) {
   districtLayer.setStyle(styleDistrict);
   stateLayer.setStyle(styleState);
 
-  // Auto-switch the visible chamber to the one this committee actually
-  // populates (Senate-only -> states; House or Joint -> districts). The user
-  // can still flip the toggle manually afterward.
+  // Joint committees populate both chambers; show a House/Senate map toggle so
+  // you can flip which half is drawn. Single-chamber committees hide it.
   const hasDistricts = Object.keys(state.districtMembers).length > 0;
   const hasStates = Object.keys(state.stateMembers).length > 0;
+  const isJoint = hasDistricts && hasStates;
+  if (chamberToggle) {
+    chamberToggle.setGroups(isJoint
+      ? [{ group: "house", label: "House" }, { group: "senate", label: "Senate" }] : []);
+  }
+  // Auto-switch the visible chamber to the one this committee populates. The
+  // user can still flip the toggle manually afterward.
   if (hasStates && !hasDistricts) showChamber("senate");
   else if (hasDistricts) showChamber("house");
+  if (chamberToggle) chamberToggle.setActive(state.chamber);
 
   const committee = state.committees.find((c) => c.id === committeeId);
   setActivePill(committee ? committee.type : null);
   renderCommitteeList(committeeId, resolved);
+  if (!restoring) syncUrl();
+}
+
+// Flip a joint committee's map between House districts and Senate states.
+function switchChamber(ch) {
+  showChamber(ch);
+  if (chamberToggle) chamberToggle.setActive(ch);
+  if (!restoring) syncUrl();
+}
+
+/* ---------- shareable URL ------------------------------------------------- */
+
+const slugify = (s) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Reflect the selection in a shareable URL: ?type=<house|senate|joint>&
+// committee=<name-slug>[&map=<house|senate>] (map only for joint committees).
+function syncUrl() {
+  const c = state.committees.find((x) => x.id === state.currentCommittee);
+  if (!c) { history.replaceState(null, "", location.pathname); return; }
+  const p = new URLSearchParams();
+  p.set("type", c.type);
+  p.set("committee", slugify(c.name));
+  const members = (state.membership[c.id] || []).map((e) => state.members[e.bioguide]).filter(Boolean);
+  const joint = members.some((m) => m.chamber === "house") && members.some((m) => m.chamber === "senate");
+  if (joint) p.set("map", state.chamber);
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+// Select the committee named by the URL on load, if any. Returns true if drawn.
+function restoreFromUrl() {
+  const p = new URLSearchParams(location.search);
+  const type = p.get("type"), slug = p.get("committee");
+  if (!type || !slug) return false;
+  const c = state.committees.find((x) => x.type === type && slugify(x.name) === slug);
+  if (!c) return false;
+  restoring = true;
+  state.currentCommittee = c.id;
+  populateSubcommitteeSelect(c.id);
+  drawCommittee(c.id);
+  const mapCh = p.get("map");
+  if (mapCh === "senate" || mapCh === "house") switchChamber(mapCh);
+  restoring = false;
+  return true;
+}
+
+// House/Senate map toggle (top-left over the map), shown only for joint
+// committees (which have both chambers' geographies).
+function buildChamberToggle() {
+  const ctl = L.control({ position: "topleft" });
+  ctl._groups = [];
+  ctl.onAdd = function () {
+    this._div = L.DomUtil.create("div", "chamber-toggle");
+    L.DomEvent.disableClickPropagation(this._div);
+    this._render();
+    return this._div;
+  };
+  ctl._render = function () {
+    if (!this._div) return;
+    this._div.innerHTML = this._groups
+      .map((g) => `<button type="button" data-ch="${g.group}">${g.label}</button>`).join("");
+    this._div.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => switchChamber(b.dataset.ch)));
+    this._div.style.display = this._groups.length > 1 ? "" : "none";
+  };
+  ctl.setGroups = function (groups) { this._groups = groups; this._render(); };
+  ctl.setActive = function (group) {
+    if (!this._div) return;
+    this._div.querySelectorAll("button").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ch === group));
+  };
+  return ctl;
 }
 
 /* ---------- sidebar rendering -------------------------------------------- */
@@ -527,7 +607,7 @@ const US_STATES = {
   SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
   VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
-const DEFAULT_MENU_STATES = ["MD", "WV", "PA", "VA"];
+const DEFAULT_MENU_STATES = ["MD", "DE", "NJ", "PA"];
 
 // The four states shown in the menu submenu (shared with the state apps via
 // same-origin localStorage, so setting them on any page applies everywhere).
@@ -590,6 +670,10 @@ function buildNav() {
   btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(menu.hidden); });
   menu.addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", () => setOpen(false));
+  // Open on hover too (desktop); a short close delay bridges the button->menu gap.
+  let navTimer;
+  nav.addEventListener("mouseenter", () => { clearTimeout(navTimer); setOpen(true); });
+  nav.addEventListener("mouseleave", () => { navTimer = setTimeout(() => setOpen(false), 180); });
   renderNavSub();
 }
 
@@ -732,6 +816,9 @@ async function init() {
   lc.insertBefore(lcTitle, lc.firstChild);
   if (localStorage.getItem("cm.showPicker") === "0") lc.style.display = "none";
 
+  chamberToggle = buildChamberToggle();
+  chamberToggle.addTo(map);
+
   buildChamberMenus();
   wireChamberMenus();
 
@@ -740,6 +827,8 @@ async function init() {
     renderDetail(null);
     drawCommittee(subId || state.currentCommittee);
   });
+
+  restoreFromUrl(); // open the committee named in the URL, if any
 }
 
 init();
