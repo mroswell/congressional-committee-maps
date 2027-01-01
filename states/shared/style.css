@@ -213,21 +213,22 @@ main {
   font-size: 0.74rem; font-weight: 700; color: var(--muted); margin: 1px 2px 5px;
 }
 
-/* Map hover info box (top-right over the map). `.info` is an invisible
-   fixed-height spacer so the basemap picker stacked below it never hops as
-   districts with more/fewer members are hovered; `.info-box` is the visible
-   box, sized to its content (original look), scrolling if a district has many
-   members. */
-.info { height: 74px; }
+/* Map hover info box (top-right over the map). `.info` is an invisible spacer
+   sized for a normal one-line readout, so the basemap picker below it rides
+   near the top and doesn't hop for ordinary hovers. `.info-box` is the visible
+   box: it's sized to its content (original look) and floats, so a multi-member
+   district's taller roster overlays downward over the picker instead of
+   shoving it — tall rosters scroll inside it. */
+.info { height: 36px; width: 248px; position: relative; }
 .info-box {
-  display: inline-block;
+  position: absolute; top: 0; right: 0; z-index: 1000;
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.94);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
   border-radius: 7px;
   font-size: 0.85rem;
   max-width: 248px;
-  max-height: 74px;
+  max-height: 150px;
   overflow-y: auto;
   line-height: 1.3;
 }
