@@ -79,13 +79,14 @@ const faintState = { fillColor: "#fff", fillOpacity: 0.4, weight: 1, color: "#8d
 
 function coloredStyle(members) {
   const multi = members.length >= 2;
-  // On the Light (near-white) basemap the fill needs to be fairly opaque or the
-  // blue/red look faded against the white. On Streets it stays translucent so
-  // the streets read through. Multi-member districts go a touch more opaque so
-  // the deeper color still shows.
-  const fillOpacity = activeBase === "streets"
-    ? (multi ? 0.85 : 0.62)
-    : (multi ? 0.92 : 0.82);
+  // Fill opacity depends on the basemap's character:
+  //  - "streets": a light, detailed map -> translucent so it reads through.
+  //  - "dark": a dark or satellite map -> near-opaque so colors stand out.
+  //  - "light" (default): a near-white canvas -> fairly opaque, not faded.
+  let fillOpacity;
+  if (activeBase === "streets") fillOpacity = multi ? 0.85 : 0.62;
+  else if (activeBase === "dark") fillOpacity = multi ? 1.0 : 0.92;
+  else fillOpacity = multi ? 0.92 : 0.82;
   return {
     fillColor: partyColor(members),
     fillOpacity,
@@ -505,13 +506,13 @@ function buildInfoControl() {
       this._div.innerHTML = "";
       return;
     }
-    this._div.innerHTML = members
+    this._div.innerHTML = '<div class="info-box">' + members
       .map((m) => {
         const where = `${m.state}-${m.districtName || m.district || "AL"}`;
         const role = m.roleTitle ? `, ${m.roleTitle}` : "";
         return `<div><span class="nm">${m.full}</span> (${m.party}-${where})${role}</div>`;
       })
-      .join("");
+      .join("") + "</div>";
   };
   return ctl;
 }
@@ -552,13 +553,18 @@ function buildSettings(baseLayers) {
   const header = document.querySelector("header");
   if (!header) return;
   const saved = localStorage.getItem("cm.basemap") || "Light";
+  const showPicker = localStorage.getItem("cm.showPicker") !== "0"; // on by default
   const wrap = document.createElement("div");
   wrap.className = "settings";
   wrap.innerHTML =
-    '<button type="button" class="settings-btn" aria-haspopup="true" aria-expanded="false" aria-label="Settings" title="Settings">⚙</button>' +
+    '<button type="button" class="settings-btn" aria-haspopup="true" aria-expanded="false" aria-label="Settings" title="Settings">' +
+      '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.49.49 0 0 0 .12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.39.3.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>' +
+    '</button>' +
     '<div class="settings-panel" hidden><div class="settings-label">Default basemap</div>' +
     Object.keys(baseLayers).map((n) =>
       `<label class="settings-opt"><input type="radio" name="cm-base" value="${n}"${n === saved ? " checked" : ""}> ${n}</label>`).join("") +
+    '<div class="settings-sep"></div>' +
+    `<label class="settings-opt"><input type="checkbox" name="cm-picker"${showPicker ? " checked" : ""}> Show basemap picker</label>` +
     "</div>";
   header.appendChild(wrap);
   const btn = wrap.querySelector(".settings-btn");
@@ -576,6 +582,16 @@ function buildSettings(baseLayers) {
       }
       map.fire("baselayerchange", { name: r.value, layer: baseLayers[r.value] });
     }));
+  wrap.querySelector('input[name="cm-picker"]').addEventListener("change", (e) => {
+    localStorage.setItem("cm.showPicker", e.target.checked ? "1" : "0");
+    setPickerVisible(e.target.checked); // show/hide the on-map picker live
+  });
+}
+
+// Show or hide the on-map basemap picker (the Leaflet layers control).
+function setPickerVisible(on) {
+  const ctl = document.querySelector(".leaflet-control-layers");
+  if (ctl) ctl.style.display = on ? "" : "none";
 }
 
 /* ---------- dropdowns ----------------------------------------------------- */
@@ -724,30 +740,29 @@ async function init() {
 
   map = L.map("map", { minZoom: (FIT && FIT.minZoom) || 6, maxZoom: 16 });
 
-  // Basemaps (data-driven so adding more is a one-line change). All free, no API
-  // key. "Light" is a near-white canvas; everything else is treated as a
-  // streets-style map for the fill-opacity logic (more translucent).
+  // Basemaps (data-driven, all free + no API key). `fill` tells coloredStyle how
+  // opaque the district fill should be: light canvas -> fairly opaque; streets/
+  // topo (light, detailed) -> translucent; dark/satellite -> near-opaque.
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+  const USGS = "https://basemap.nationalmap.gov/arcgis/rest/services";
   const BASEMAPS = {
-    Light: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", options: { maxZoom: 16, attribution: "Tiles &copy; Esri" } },
-    Streets: { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", options: { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" } },
+    Light:                 { fill: "light",   url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 16, attribution: "Tiles &copy; Esri" } },
+    "Streets (Esri)":      { fill: "streets", url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
+    "Streets (OSM)":       { fill: "streets", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", options: { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" } },
+    "Topographic (Esri)":  { fill: "streets", url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Tiles &copy; Esri" } },
+    "Topographic (USGS)":  { fill: "streets", url: `${USGS}/USGSTopo/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 16, attribution: "USGS The National Map" } },
+    Satellite:             { fill: "dark",    url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, options: { maxZoom: 19, attribution: "Imagery &copy; Esri" } },
   };
   const baseLayers = {};
   for (const [n, b] of Object.entries(BASEMAPS)) baseLayers[n] = L.tileLayer(b.url, b.options);
   const saved = localStorage.getItem("cm.basemap");
   const startBase = baseLayers[saved] ? saved : "Light"; // saved default or Light
   baseLayers[startBase].addTo(map);
-  activeBase = startBase === "Light" ? "light" : "streets";
-
-  const layersCtl = L.control.layers(baseLayers, null,
-    { position: "topright", collapsed: false }).addTo(map);
-  const lc = layersCtl.getContainer();
-  const lcTitle = L.DomUtil.create("div", "layers-title");
-  lcTitle.textContent = "Basemaps";
-  lc.insertBefore(lcTitle, lc.firstChild);
-  // Fill opacity depends on the basemap, so re-style the shown districts when
-  // it changes.
+  activeBase = (BASEMAPS[startBase] || {}).fill || "light";
+  // Fill opacity depends on the basemap, so re-style the shown districts when it
+  // changes (from either the on-map picker or the Settings default).
   map.on("baselayerchange", (e) => {
-    activeBase = e.name === "Light" ? "light" : "streets";
+    activeBase = (BASEMAPS[e.name] || {}).fill || "light";
     if (state.shownChamber) showChamber(state.shownChamber).setStyle(styleDistrict);
   });
   buildSettings(baseLayers);
@@ -772,6 +787,17 @@ async function init() {
 
   info = buildInfoControl();
   info.addTo(map);
+
+  // On-map basemap picker, added after the info box so it sits just below the
+  // hover-legislator readout (top-right). Live switching only; the persisted
+  // default lives in Settings.
+  const layersCtl = L.control.layers(baseLayers, null,
+    { position: "topright", collapsed: false }).addTo(map);
+  const lcTitle = L.DomUtil.create("div", "layers-title");
+  lcTitle.textContent = "Basemaps";
+  const lc = layersCtl.getContainer();
+  lc.insertBefore(lcTitle, lc.firstChild);
+  if (localStorage.getItem("cm.showPicker") === "0") lc.style.display = "none"; // hidden per Settings
 
   chamberToggle = buildChamberToggle();
   chamberToggle.addTo(map);
