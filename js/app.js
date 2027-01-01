@@ -131,6 +131,8 @@ function drawCommittee(committeeId) {
   if (hasStates && !hasDistricts) showChamber("senate");
   else if (hasDistricts) showChamber("house");
 
+  const committee = state.committees.find((c) => c.id === committeeId);
+  setActivePill(committee ? committee.type : null);
   renderCommitteeList(committeeId, resolved);
 }
 
@@ -393,6 +395,14 @@ function buildChamberMenus() {
 }
 
 const CHAMBERS = ["house", "senate", "joint"];
+
+// Darken the pill whose chamber owns the currently-shown committee.
+function setActivePill(type) {
+  for (const t of CHAMBERS) {
+    const b = document.getElementById(`btn-${t}`);
+    if (b) b.classList.toggle("active", t === type);
+  }
+}
 
 function closeMenus() {
   for (const type of CHAMBERS) {

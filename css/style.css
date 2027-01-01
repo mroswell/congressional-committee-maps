@@ -81,6 +81,16 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
   white-space: nowrap;
 }
 .fbtn:hover { background: var(--teal-btn-d); }
+/* Darken the pill whose chamber's committee is currently shown. */
+.fbtn.active { background: var(--teal-btn-d); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25); }
+
+/* Cross-link to the state maps, top-right of the header. */
+.site-link {
+  margin-left: auto; align-self: center; white-space: nowrap;
+  font-size: 0.86rem; font-weight: 600; text-decoration: none;
+  color: var(--teal-btn); padding: 6px 2px;
+}
+.site-link:hover { color: var(--teal-btn-d); text-decoration: underline; }
 .fbtn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .fbtn .raq { opacity: 0.9; margin-left: 4px; }
 

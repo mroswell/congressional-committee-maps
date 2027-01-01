@@ -264,6 +264,7 @@ function drawCommittee(committeeId) {
     if (!m) continue;
     resolved.push({ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side });
   }
+  setActivePill(committee ? committee.type : null);
   // The geographies this committee covers (per its type); default to the first.
   const groups = committeeGroups(resolved, committee ? committee.type : "house");
   bucketAndShow(groups[0] || "house");
@@ -545,6 +546,38 @@ function buildChamberToggle() {
   return ctl;
 }
 
+// A small gear in the header opening a Settings panel. Local (localStorage)
+// settings only — currently the default basemap, remembered across visits.
+function buildSettings(baseLayers) {
+  const header = document.querySelector("header");
+  if (!header) return;
+  const saved = localStorage.getItem("cm.basemap") || "Light";
+  const wrap = document.createElement("div");
+  wrap.className = "settings";
+  wrap.innerHTML =
+    '<button type="button" class="settings-btn" aria-haspopup="true" aria-expanded="false" aria-label="Settings" title="Settings">⚙</button>' +
+    '<div class="settings-panel" hidden><div class="settings-label">Default basemap</div>' +
+    Object.keys(baseLayers).map((n) =>
+      `<label class="settings-opt"><input type="radio" name="cm-base" value="${n}"${n === saved ? " checked" : ""}> ${n}</label>`).join("") +
+    "</div>";
+  header.appendChild(wrap);
+  const btn = wrap.querySelector(".settings-btn");
+  const panel = wrap.querySelector(".settings-panel");
+  const setOpen = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(panel.hidden); });
+  panel.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", () => setOpen(false));
+  wrap.querySelectorAll('input[name="cm-base"]').forEach((r) =>
+    r.addEventListener("change", () => {
+      localStorage.setItem("cm.basemap", r.value); // persist the default
+      for (const [n, lyr] of Object.entries(baseLayers)) {        // apply it live
+        if (n === r.value && !map.hasLayer(lyr)) lyr.addTo(map);
+        else if (n !== r.value && map.hasLayer(lyr)) map.removeLayer(lyr);
+      }
+      map.fire("baselayerchange", { name: r.value, layer: baseLayers[r.value] });
+    }));
+}
+
 /* ---------- dropdowns ----------------------------------------------------- */
 
 // Fill each chamber's dropdown menu (#menu-house|senate|joint) with its
@@ -572,6 +605,14 @@ function buildChamberMenus() {
 }
 
 const CHAMBERS = ["house", "senate", "joint"];
+
+// Darken the pill whose chamber owns the currently-shown committee.
+function setActivePill(type) {
+  for (const t of CHAMBERS) {
+    const b = document.getElementById(`btn-${t}`);
+    if (b) b.classList.toggle("active", t === type);
+  }
+}
 
 function closeMenus() {
   for (const type of CHAMBERS) {
@@ -683,21 +724,22 @@ async function init() {
 
   map = L.map("map", { minZoom: (FIT && FIT.minZoom) || 6, maxZoom: 16 });
 
-  // Two basemaps the user can switch between (picker, top-right):
-  //  - Light: Esri's muted gray canvas (default), free, no API key.
-  //  - Streets: OpenStreetMap.
-  const lightBase = L.tileLayer(
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-    { maxZoom: 16, attribution: "Tiles &copy; Esri" }
-  );
-  const streetBase = L.tileLayer(
-    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }
-  );
-  lightBase.addTo(map); // default
-  const layersCtl = L.control.layers({ Light: lightBase, Streets: streetBase }, null,
+  // Basemaps (data-driven so adding more is a one-line change). All free, no API
+  // key. "Light" is a near-white canvas; everything else is treated as a
+  // streets-style map for the fill-opacity logic (more translucent).
+  const BASEMAPS = {
+    Light: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", options: { maxZoom: 16, attribution: "Tiles &copy; Esri" } },
+    Streets: { url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", options: { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" } },
+  };
+  const baseLayers = {};
+  for (const [n, b] of Object.entries(BASEMAPS)) baseLayers[n] = L.tileLayer(b.url, b.options);
+  const saved = localStorage.getItem("cm.basemap");
+  const startBase = baseLayers[saved] ? saved : "Light"; // saved default or Light
+  baseLayers[startBase].addTo(map);
+  activeBase = startBase === "Light" ? "light" : "streets";
+
+  const layersCtl = L.control.layers(baseLayers, null,
     { position: "topright", collapsed: false }).addTo(map);
-  // Title above the Light/Streets radios.
   const lc = layersCtl.getContainer();
   const lcTitle = L.DomUtil.create("div", "layers-title");
   lcTitle.textContent = "Basemaps";
@@ -705,9 +747,10 @@ async function init() {
   // Fill opacity depends on the basemap, so re-style the shown districts when
   // it changes.
   map.on("baselayerchange", (e) => {
-    activeBase = e.name === "Streets" ? "streets" : "light";
+    activeBase = e.name === "Light" ? "light" : "streets";
     if (state.shownChamber) showChamber(state.shownChamber).setStyle(styleDistrict);
   });
+  buildSettings(baseLayers);
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
