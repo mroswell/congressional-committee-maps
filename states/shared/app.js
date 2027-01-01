@@ -563,15 +563,44 @@ const US_STATES = {
   SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
   VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
-const DEFAULT_MENU_STATES = ["MD", "WV", "PA"];
+const DEFAULT_MENU_STATES = ["MD", "WV", "PA", "VA"];
 
-// The three states shown in the menu's "State Legislative Maps" submenu.
+// The four states shown in the menu's "State Legislative Maps" submenu.
 function getMenuStates() {
   try {
     const s = JSON.parse(localStorage.getItem("cm.menuStates"));
-    if (Array.isArray(s) && s.length === 3 && s.every((a) => US_STATES[a])) return s;
+    if (Array.isArray(s) && s.length === 4 && s.every((a) => US_STATES[a])) return s;
   } catch (e) { /* fall through to default */ }
   return DEFAULT_MENU_STATES.slice();
+}
+
+// Squared equirectangular distance — fine for ranking nearness, no sqrt needed.
+function geoDist(la1, lo1, la2, lo2) {
+  const dlat = la1 - la2;
+  const dlon = (lo1 - lo2) * Math.cos(((la1 + la2) / 2) * Math.PI / 180);
+  return dlat * dlat + dlon * dlon;
+}
+
+// First visit only (no saved choice): pick the four nearest states by IP
+// geolocation and seed the menu. Silent fallback to the defaults on any failure
+// (non-US, blocked request, offline). Saved once, so later visits don't re-ask.
+async function seedMenuStatesByLocation() {
+  if (localStorage.getItem("cm.menuStates")) return;
+  try {
+    const [centroids, loc] = await Promise.all([
+      fetch("/state-centroids.json").then((r) => r.json()),
+      fetch("https://ipapi.co/json/").then((r) => r.json()),
+    ]);
+    if (loc.country_code !== "US" || loc.latitude == null) return;
+    const near = Object.keys(centroids)
+      .filter((a) => US_STATES[a])
+      .map((a) => [a, geoDist(loc.latitude, loc.longitude, centroids[a][0], centroids[a][1])])
+      .sort((x, y) => x[1] - y[1]).slice(0, 4).map((x) => x[0]);
+    if (near.length !== 4) return;
+    localStorage.setItem("cm.menuStates", JSON.stringify(near));
+    renderNavSub();
+    document.querySelectorAll(".settings-state").forEach((sel, i) => { if (near[i]) sel.value = near[i]; });
+  } catch (e) { /* keep defaults */ }
 }
 
 // Hamburger menu (header, far left; shown on desktop too) for moving between the
@@ -630,6 +659,7 @@ function buildSettings(baseLayers) {
         `<select class="settings-state" data-slot="0">${stateOptions(menuSel[0])}</select>` +
         `<select class="settings-state" data-slot="1">${stateOptions(menuSel[1])}</select>` +
         `<select class="settings-state" data-slot="2">${stateOptions(menuSel[2])}</select>` +
+        `<select class="settings-state" data-slot="3">${stateOptions(menuSel[3])}</select>` +
       '</div>' +
       '<div class="settings-col">' +
         '<div class="settings-label">Default basemap</div>' +
@@ -845,6 +875,7 @@ async function init() {
   });
   buildNav();
   buildSettings(baseLayers);
+  seedMenuStatesByLocation();
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees

@@ -78,6 +78,8 @@
     .nav-sub .nav-state:hover { color: var(--ink); }
     .nav-all { padding-left: 22px; font-size: 0.82rem; color: var(--accent); font-weight: 600; }
     .settings-col { min-width: 150px; text-align: left; }
+    .settings-opt { display: flex; align-items: center; gap: 7px; font-size: 0.9rem; padding: 3px 0; cursor: pointer; white-space: nowrap; }
+    .settings-sep { border-top: 1px solid var(--line); margin: 7px 0 6px; }
     .settings-label {
       font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px;
@@ -133,13 +135,36 @@
     // Hamburger menu + settings gear (same as the map pages). NAMES doubles as
     // the abbr->name list for the state pickers. Menu states shared via
     // same-origin localStorage.
-    const DEFAULT_MENU_STATES = ["MD", "WV", "PA"];
+    const DEFAULT_MENU_STATES = ["MD", "WV", "PA", "VA"];
+    const BASEMAP_NAMES = ["Light", "Streets (Esri)", "Streets (OSM)", "Topographic (Esri)", "Topographic (USGS)", "Satellite"];
     function getMenuStates() {
       try {
         const s = JSON.parse(localStorage.getItem("cm.menuStates"));
-        if (Array.isArray(s) && s.length === 3 && s.every((a) => NAMES[a])) return s;
+        if (Array.isArray(s) && s.length === 4 && s.every((a) => NAMES[a])) return s;
       } catch (e) { /* default */ }
       return DEFAULT_MENU_STATES.slice();
+    }
+    function geoDist(la1, lo1, la2, lo2) {
+      const dlat = la1 - la2, dlon = (lo1 - lo2) * Math.cos(((la1 + la2) / 2) * Math.PI / 180);
+      return dlat * dlat + dlon * dlon;
+    }
+    // First visit only: seed the four nearest states by IP location.
+    async function seedMenuStatesByLocation() {
+      if (localStorage.getItem("cm.menuStates")) return;
+      try {
+        const [centroids, loc] = await Promise.all([
+          fetch("/state-centroids.json").then((r) => r.json()),
+          fetch("https://ipapi.co/json/").then((r) => r.json()),
+        ]);
+        if (loc.country_code !== "US" || loc.latitude == null) return;
+        const near = Object.keys(centroids)
+          .map((a) => [a, geoDist(loc.latitude, loc.longitude, centroids[a][0], centroids[a][1])])
+          .sort((x, y) => x[1] - y[1]).slice(0, 4).map((x) => x[0]);
+        if (near.length !== 4) return;
+        localStorage.setItem("cm.menuStates", JSON.stringify(near));
+        renderNavSub();
+        document.querySelectorAll(".settings-state").forEach((sel, i) => { if (near[i]) sel.value = near[i]; });
+      } catch (e) { /* keep defaults */ }
     }
     function renderNavSub() {
       const sub = document.querySelector(".nav-sub");
@@ -150,6 +175,8 @@
     }
     function buildChrome() {
       const menuSel = getMenuStates();
+      const savedBase = localStorage.getItem("cm.basemap") || "Light";
+      const showPicker = localStorage.getItem("cm.showPicker") !== "0";
       const stateOptions = (sel) => Object.keys(NAMES).sort((a, b) => NAMES[a].localeCompare(NAMES[b]))
         .map((a) => `<option value="${a}"${a === sel ? " selected" : ""}>${NAMES[a]}</option>`).join("");
       const nav = document.createElement("div");
@@ -175,6 +202,14 @@
             `<select class="settings-state">${stateOptions(menuSel[0])}</select>` +
             `<select class="settings-state">${stateOptions(menuSel[1])}</select>` +
             `<select class="settings-state">${stateOptions(menuSel[2])}</select>` +
+            `<select class="settings-state">${stateOptions(menuSel[3])}</select>` +
+          '</div>' +
+          '<div class="settings-col">' +
+            '<div class="settings-label">Default basemap</div>' +
+            BASEMAP_NAMES.map((n) =>
+              `<label class="settings-opt"><input type="radio" name="cm-base" value="${n}"${n === savedBase ? " checked" : ""}> ${n}</label>`).join("") +
+            '<div class="settings-sep"></div>' +
+            `<label class="settings-opt"><input type="checkbox" name="cm-picker"${showPicker ? " checked" : ""}> Show basemap picker</label>` +
           '</div>' +
         '</div>';
       document.body.appendChild(nav);
@@ -193,9 +228,16 @@
         localStorage.setItem("cm.menuStates", JSON.stringify(Array.from(stateSels).map((s) => s.value)));
         renderNavSub();
       }));
+      // No live map on this page, so the basemap controls just persist the
+      // global default, applied when you open a federal or state map.
+      settings.querySelectorAll('input[name="cm-base"]').forEach((r) =>
+        r.addEventListener("change", () => localStorage.setItem("cm.basemap", r.value)));
+      settings.querySelector('input[name="cm-picker"]').addEventListener("change", (e) =>
+        localStorage.setItem("cm.showPicker", e.target.checked ? "1" : "0"));
       renderNavSub();
     }
     buildChrome();
+    seedMenuStatesByLocation();
 
     async function init() {
       const host = document.getElementById("usmap");
