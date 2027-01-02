@@ -37,6 +37,26 @@
     a.leg-cmte:hover { text-decoration: underline; }
     a.leg-cmte .leg-role { color: var(--muted); }
     a.leg-cmte .raq { color: var(--muted); }
+    a.leg-subcmte { padding-left: 18px; font-size: 0.84rem; color: var(--muted); }
+    a.leg-subcmte:hover { color: var(--blue); }
+
+    /* Report-a-data-issue modal */
+    .report-link { color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .report-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); padding: 20px; }
+    .report-modal[hidden] { display: none; }
+    .report-box { background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.25); width: 100%; max-width: 480px; padding: 20px 22px; position: relative; }
+    .report-box h2 { font-size: 1.1rem; margin: 0 0 4px; }
+    .report-intro { color: var(--muted); font-size: 0.86rem; margin: 0 0 14px; }
+    .report-close { position: absolute; top: 10px; right: 12px; background: none; border: 0; font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; }
+    .report-box label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink); margin: 0 0 12px; }
+    .report-box select, .report-box textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 0.92rem; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    .report-box textarea { resize: vertical; }
+    .report-actions { display: flex; justify-content: flex-end; }
+    .report-actions button { font: inherit; font-size: 0.95rem; font-weight: 650; color: #fff; background: var(--teal-btn); border: 1px solid var(--teal-btn-d); border-radius: 9px; padding: 9px 18px; cursor: pointer; }
+    .report-actions button:hover { background: var(--teal-btn-d); }
+    .report-status { font-size: 0.86rem; margin: 10px 0 0; }
+    .report-status.is-ok { color: var(--teal-btn); }
+    .report-status.is-error { color: var(--red); }
 
     .choose { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     .choose-btn {
@@ -65,11 +85,44 @@
   </main>
 
   <footer>
-    <p>Addresses are looked up in your browser via the U.S. Census geocoder and are never stored.
+    <p><a href="#" class="report-link" id="report-open">Report a data issue</a>
+       · Addresses are looked up in your browser via the U.S. Census geocoder and are never stored.
        Data: <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">@unitedstates</a>
        &amp; <a href="https://github.com/openstates/people" target="_blank" rel="noopener">OpenStates</a>
        · Questions? mroswell@gmail.com</p>
   </footer>
+
+  <div class="report-modal" id="report-modal" hidden>
+    <div class="report-box" role="dialog" aria-modal="true" aria-labelledby="report-title">
+      <button type="button" class="report-close" id="report-close" aria-label="Close">&times;</button>
+      <h2 id="report-title">Report a data issue</h2>
+      <p class="report-intro">Spotted something wrong? Tell us and we’ll fix it.</p>
+      <form id="report-form">
+        <label>What’s wrong?
+          <select name="issue_type" required>
+            <option value="">Choose one…</option>
+            <option>Wrong legislators for my address</option>
+            <option>A legislator is out of date (left office, or newly elected and missing)</option>
+            <option>Contact info is wrong (phone, office, email, or website)</option>
+            <option>A social media link is wrong or broken</option>
+            <option>Committee assignment is wrong or missing</option>
+            <option>A committee’s roster is wrong</option>
+            <option>The map or a district boundary looks wrong</option>
+            <option>A photo is wrong or missing</option>
+            <option>Something else</option>
+          </select>
+        </label>
+        <label>Details
+          <textarea name="details" rows="4" placeholder="What’s wrong, and what should it be? Include a name if you can."></textarea>
+        </label>
+        <input type="hidden" name="page" />
+        <input type="hidden" name="lookup_context" />
+        <input type="hidden" name="_subject" value="committeemaps data issue report" />
+        <div class="report-actions"><button type="submit">Send report</button></div>
+        <p class="report-status" id="report-status"></p>
+      </form>
+    </div>
+  </div>
 
   <script src="/lookup/lookup.js"></script>
 </body>

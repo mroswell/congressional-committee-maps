@@ -117,12 +117,20 @@ function stateLower(members, stateAbbr, lower) {
     && districtMatches(stateAbbr, "lower", lower, m.district));
 }
 
-// A member's top-level committees (and role) — direct scan, fine for a handful.
+// A member's committees + the subcommittees they sit on (indented under each
+// parent). Direct scan — fine for a handful of members.
 function committeesForMember(memberId, membership, committees) {
   const out = [];
   for (const c of committees) {
     const e = (membership[c.id] || []).find((x) => x.bioguide === memberId);
-    if (e) out.push({ id: c.id, name: c.name, type: c.type, url: c.url, role: e.roleTitle || e.title || "" });
+    const subs = [];
+    for (const sc of c.subcommittees || []) {
+      const se = (membership[sc.id] || []).find((x) => x.bioguide === memberId);
+      if (se) subs.push({ name: sc.name, role: se.roleTitle || se.title || "" });
+    }
+    if (e || subs.length) {
+      out.push({ id: c.id, name: c.name, type: c.type, url: c.url, role: e ? (e.roleTitle || e.title || "") : "", subs });
+    }
   }
   return out;
 }
@@ -178,8 +186,13 @@ function legislatorCard(m, opts) {
     if (m.instagram) social.push(socialLink(`https://instagram.com/${m.instagram}`, "Instagram", SOCIAL_ICONS.instagram));
   }
 
-  const committees = (opts.committees || []).map((c) =>
-    `<a class="leg-cmte" href="${esc(committeeHref(opts.base, c, m.bioguide))}">${esc(c.name)}${c.role ? ` <span class="leg-role">(${esc(c.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`).join("");
+  const committees = (opts.committees || []).map((c) => {
+    const href = esc(committeeHref(opts.base, c, m.bioguide));
+    const row = `<a class="leg-cmte" href="${href}">${esc(c.name)}${c.role ? ` <span class="leg-role">(${esc(c.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`;
+    const subs = (c.subs || []).map((s) =>
+      `<a class="leg-cmte leg-subcmte" href="${href}">${esc(s.name)}${s.role ? ` <span class="leg-role">(${esc(s.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`).join("");
+    return row + subs;
+  }).join("");
 
   return `<article class="leg-card">
     <div class="detail-head">
@@ -240,7 +253,9 @@ function setStatus(msg, isError) {
 }
 function clearResults() { document.getElementById("results").innerHTML = ""; }
 
+let __lastPlace = null; // most recent resolved address, attached to issue reports
 async function showPlace(place) {
+  __lastPlace = place;
   setStatus("Showing legislators for " + place.address);
   const [meta, fed] = await Promise.all([loadStateMeta(), loadFederal()]);
   const m = meta[place.state] || null;
@@ -389,8 +404,47 @@ function buildChrome() {
   renderNavSub();
 }
 
+/* ---------- report-a-data-issue form (Formspree) ------------------------- */
+// TODO: paste your Formspree endpoint here (https://formspree.io/f/xxxxxxx).
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/REPLACE_WITH_YOUR_FORM_ID";
+
+function wireReport() {
+  const modal = document.getElementById("report-modal");
+  const form = document.getElementById("report-form");
+  const status = document.getElementById("report-status");
+  const open = () => {
+    form.querySelector('[name="page"]').value = location.href;
+    form.querySelector('[name="lookup_context"]').value = __lastPlace
+      ? `state=${(__lastPlace.state || "").toUpperCase()} CD=${__lastPlace.cong || "?"} upper=${__lastPlace.upper || "?"} lower=${__lastPlace.lower || "?"} addr="${__lastPlace.address || ""}"`
+      : "(no lookup run)";
+    status.textContent = ""; status.className = "report-status";
+    modal.hidden = false;
+  };
+  const close = () => { modal.hidden = true; };
+  document.getElementById("report-open").addEventListener("click", (e) => { e.preventDefault(); open(); });
+  document.getElementById("report-close").addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (FORMSPREE_ENDPOINT.indexOf("REPLACE_WITH") >= 0) {
+      status.textContent = "Reporting isn’t set up yet — please email mroswell@gmail.com."; status.className = "report-status is-error"; return;
+    }
+    status.textContent = "Sending…"; status.className = "report-status";
+    try {
+      const r = await fetch(FORMSPREE_ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(form) });
+      if (!r.ok) throw new Error("http " + r.status);
+      form.reset();
+      status.textContent = "Thanks — your report was sent."; status.className = "report-status is-ok";
+    } catch (err) {
+      status.textContent = "Couldn’t send. Please try again, or email mroswell@gmail.com."; status.className = "report-status is-error";
+    }
+  });
+}
+
 /* ---------- init ---------------------------------------------------------- */
 buildChrome();
+wireReport();
 seedMenuStatesByLocation();
 document.getElementById("lookup-form").addEventListener("submit", onSubmit);
 // Optional shareable deep link: /lookup/?address=... auto-runs the search.
