@@ -173,6 +173,11 @@ function syncUrl() {
   const p = new URLSearchParams();
   p.set("type", c.type);
   p.set("committee", slugify(c.name));
+  const sel = document.getElementById("subcommittee-select");
+  if (sel && sel.value) {
+    const sub = (c.subcommittees || []).find((s) => s.id === sel.value);
+    if (sub) p.set("sub", slugify(sub.name));
+  }
   const members = (state.membership[c.id] || []).map((e) => state.members[e.bioguide]).filter(Boolean);
   const joint = members.some((m) => m.chamber === "house") && members.some((m) => m.chamber === "senate");
   if (joint) p.set("map", state.chamber);
@@ -190,6 +195,15 @@ function restoreFromUrl() {
   state.currentCommittee = c.id;
   populateSubcommitteeSelect(c.id);
   drawCommittee(c.id);
+  const subSlug = p.get("sub");
+  if (subSlug) {
+    const sub = (c.subcommittees || []).find((s) => slugify(s.name) === subSlug);
+    if (sub) {
+      const sel = document.getElementById("subcommittee-select");
+      if (sel) sel.value = sub.id;
+      drawCommittee(sub.id);
+    }
+  }
   const mapCh = p.get("map");
   if (mapCh === "senate" || mapCh === "house") switchChamber(mapCh);
   const mid = p.get("member");

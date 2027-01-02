@@ -148,9 +148,11 @@ const SOCIAL_ICONS = {
 const socialLink = (href, label, icon) =>
   `<a class="soc" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon}</a>`;
 
-function committeeHref(base, c, memberId) {
+function committeeHref(base, c, memberId, subName) {
   const p = new URLSearchParams();
-  p.set("type", c.type); p.set("committee", slugify(c.name)); p.set("member", memberId);
+  p.set("type", c.type); p.set("committee", slugify(c.name));
+  if (subName) p.set("sub", slugify(subName));
+  p.set("member", memberId);
   return base + "?" + p.toString();
 }
 
@@ -190,7 +192,7 @@ function legislatorCard(m, opts) {
     const href = esc(committeeHref(opts.base, c, m.bioguide));
     const row = `<a class="leg-cmte" href="${href}">${esc(c.name)}${c.role ? ` <span class="leg-role">(${esc(c.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`;
     const subs = (c.subs || []).map((s) =>
-      `<a class="leg-cmte leg-subcmte" href="${href}">${esc(s.name)}${s.role ? ` <span class="leg-role">(${esc(s.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`).join("");
+      `<a class="leg-cmte leg-subcmte" href="${esc(committeeHref(opts.base, c, m.bioguide, s.name))}">${esc(s.name)}${s.role ? ` <span class="leg-role">(${esc(s.role)})</span>` : ""} <span class="raq">&rsaquo;</span></a>`).join("");
     return row + subs;
   }).join("");
 
@@ -404,47 +406,13 @@ function buildChrome() {
   renderNavSub();
 }
 
-/* ---------- report-a-data-issue form (Formspree) ------------------------- */
-// TODO: paste your Formspree endpoint here (https://formspree.io/f/xxxxxxx).
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/REPLACE_WITH_YOUR_FORM_ID";
-
-function wireReport() {
-  const modal = document.getElementById("report-modal");
-  const form = document.getElementById("report-form");
-  const status = document.getElementById("report-status");
-  const open = () => {
-    form.querySelector('[name="page"]').value = location.href;
-    form.querySelector('[name="lookup_context"]').value = __lastPlace
-      ? `state=${(__lastPlace.state || "").toUpperCase()} CD=${__lastPlace.cong || "?"} upper=${__lastPlace.upper || "?"} lower=${__lastPlace.lower || "?"} addr="${__lastPlace.address || ""}"`
-      : "(no lookup run)";
-    status.textContent = ""; status.className = "report-status";
-    modal.hidden = false;
-  };
-  const close = () => { modal.hidden = true; };
-  document.getElementById("report-open").addEventListener("click", (e) => { e.preventDefault(); open(); });
-  document.getElementById("report-close").addEventListener("click", close);
-  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (FORMSPREE_ENDPOINT.indexOf("REPLACE_WITH") >= 0) {
-      status.textContent = "Reporting isn’t set up yet — please email mroswell@gmail.com."; status.className = "report-status is-error"; return;
-    }
-    status.textContent = "Sending…"; status.className = "report-status";
-    try {
-      const r = await fetch(FORMSPREE_ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(form) });
-      if (!r.ok) throw new Error("http " + r.status);
-      form.reset();
-      status.textContent = "Thanks — your report was sent."; status.className = "report-status is-ok";
-    } catch (err) {
-      status.textContent = "Couldn’t send. Please try again, or email mroswell@gmail.com."; status.className = "report-status is-error";
-    }
-  });
-}
+// The shared report widget (/js/report.js) reads this for extra context.
+window.reportContext = () => __lastPlace
+  ? `state=${(__lastPlace.state || "").toUpperCase()} CD=${__lastPlace.cong || "?"} upper=${__lastPlace.upper || "?"} lower=${__lastPlace.lower || "?"} addr="${__lastPlace.address || ""}"`
+  : "(no lookup run)";
 
 /* ---------- init ---------------------------------------------------------- */
 buildChrome();
-wireReport();
 seedMenuStatesByLocation();
 document.getElementById("lookup-form").addEventListener("submit", onSubmit);
 // Optional shareable deep link: /lookup/?address=... auto-runs the search.

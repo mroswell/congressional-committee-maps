@@ -223,8 +223,18 @@ function committeeChambers(committeeId) {
 //   ?type=<house|senate|joint>&committee=<name-slug>[&map=<house|senate>]
 // `type` names the pill (house, senate, or joint & interim); `map` is only
 // added for joint committees, to remember which chamber's map is showing.
+// Resolve a committee OR subcommittee id to its top-level committee + the sub.
+function committeeAndSub(id) {
+  for (const c of state.committees) {
+    if (c.id === id) return { c, sub: null };
+    const sub = (c.subcommittees || []).find((s) => s.id === id);
+    if (sub) return { c, sub };
+  }
+  return { c: null, sub: null };
+}
+
 function syncUrl() {
-  const c = state.committees.find((x) => x.id === state.currentCommittee);
+  const { c, sub } = committeeAndSub(state.currentCommittee);
   if (!c) {
     history.replaceState(null, "", location.pathname);
     return;
@@ -232,6 +242,7 @@ function syncUrl() {
   const p = new URLSearchParams();
   p.set("type", c.type);
   p.set("committee", slugify(c.name));
+  if (sub) p.set("sub", slugify(sub.name));
   const members = (state.membership[c.id] || []).map((e) => state.members[e.bioguide]).filter(Boolean);
   if (committeeGroups(members, c.type).length > 1) p.set("map", state.shownChamber);
   history.replaceState(null, "", "?" + p.toString());
@@ -249,6 +260,15 @@ function restoreFromUrl() {
   );
   if (!c) return false;
   selectCommittee(c.id);
+  const subSlug = p.get("sub");
+  if (subSlug) {
+    const sub = (c.subcommittees || []).find((s) => slugify(s.name) === subSlug);
+    if (sub) {
+      const sel = document.getElementById("subcommittee-select");
+      if (sel) sel.value = sub.id;
+      drawCommittee(sub.id);
+    }
+  }
   const mapCh = p.get("map");
   if (["house", "senate", "floterial"].includes(mapCh)) bucketAndShow(mapCh);
   const mid = p.get("member");
@@ -897,6 +917,10 @@ async function init() {
   buildNav();
   buildSettings(baseLayers);
   seedMenuStatesByLocation();
+  // Shared "Report a data issue" widget (injects its own footer link + modal).
+  const reportScript = document.createElement("script");
+  reportScript.src = "/js/report.js";
+  document.body.appendChild(reportScript);
 
   houseLayer = L.geoJSON(houseGeo, { style: faintDistrict, onEachFeature }).addTo(map); // default
   senateLayer = L.geoJSON(senateGeo, { style: faintDistrict, onEachFeature }); // shown for Senate committees
