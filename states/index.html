@@ -77,6 +77,7 @@
     .nav-sub .nav-state { padding-left: 22px; font-size: 0.86rem; color: var(--muted); }
     .nav-sub .nav-state:hover { color: var(--ink); }
     .nav-all { padding-left: 22px; font-size: 0.82rem; color: var(--accent); font-weight: 600; }
+    .nav-foot { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 9px; }
     .settings-col { min-width: 150px; text-align: left; }
     .settings-opt { display: flex; align-items: center; gap: 7px; font-size: 0.9rem; padding: 3px 0; cursor: pointer; white-space: nowrap; }
     .settings-sep { border-top: 1px solid var(--line); margin: 7px 0 6px; }
@@ -186,10 +187,10 @@
           '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
         '</button>' +
         '<nav class="nav-menu" hidden>' +
-          '<a href="/lookup/" class="nav-item nav-head">Find your legislators</a>' +
           '<a href="/" class="nav-item nav-head">Congressional Committee Maps</a>' +
           '<a href="/states/" class="nav-item nav-head">State Legislative Maps</a>' +
           '<div class="nav-sub"></div>' +
+          '<a href="/lookup/" class="nav-item nav-head nav-foot">Find your legislators</a>' +
         '</nav>';
       const settings = document.createElement("div");
       settings.className = "settings";

@@ -111,6 +111,7 @@ select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
 .nav-sub .nav-state { padding-left: 22px; font-size: 0.86rem; color: var(--muted); }
 .nav-sub .nav-state:hover { color: var(--ink); }
 .nav-all { padding-left: 22px; font-size: 0.82rem; color: var(--teal-btn); font-weight: 600; }
+.nav-foot { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 9px; }
 
 /* Settings gear (header, right) + its popup panel. */
 .settings { margin-left: auto; position: relative; align-self: flex-start; }
