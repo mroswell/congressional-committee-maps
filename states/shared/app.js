@@ -251,7 +251,23 @@ function restoreFromUrl() {
   selectCommittee(c.id);
   const mapCh = p.get("map");
   if (["house", "senate", "floterial"].includes(mapCh)) bucketAndShow(mapCh);
+  const mid = p.get("member");
+  if (mid) openMember(mid);
   return true;
+}
+
+// Open a specific member's detail card and outline their district — used by the
+// ?member= deep link from the legislator lookup.
+function openMember(bioguide) {
+  const m = state.members[bioguide];
+  if (!m) return;
+  const group = memberGroup(m);
+  if (state.shownChamber !== group) bucketAndShow(group);
+  const entry = (state.membership[state.currentCommittee] || []).find((e) => e.bioguide === bioguide) || {};
+  renderDetail([{ ...m, rank: entry.rank, roleTitle: entry.roleTitle, side: entry.side }]);
+  highlightMemberDistrict(bioguide, true);
+  const card = document.querySelector(`.detail-card[data-bioguide="${bioguide}"]`);
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest" });
 }
 
 function drawCommittee(committeeId) {
@@ -616,7 +632,8 @@ function buildNav() {
       '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
     '</button>' +
     '<nav class="nav-menu" hidden>' +
-      '<a href="/" class="nav-item">Congressional Committee Maps</a>' +
+      '<a href="/lookup/" class="nav-item nav-head">Find your legislators</a>' +
+      '<a href="/" class="nav-item nav-head">Congressional Committee Maps</a>' +
       '<a href="/states/" class="nav-item nav-head">State Legislative Maps</a>' +
       '<div class="nav-sub"></div>' +
     '</nav>';

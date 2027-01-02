@@ -192,8 +192,24 @@ function restoreFromUrl() {
   drawCommittee(c.id);
   const mapCh = p.get("map");
   if (mapCh === "senate" || mapCh === "house") switchChamber(mapCh);
+  const mid = p.get("member");
+  if (mid) openMember(mid);
   restoring = false;
   return true;
+}
+
+// Open a specific member's detail card and outline their district — used by the
+// ?member= deep link from the legislator lookup.
+function openMember(bioguide) {
+  const m = state.members[bioguide];
+  if (!m) return;
+  if (m.chamber === "senate" && state.chamber !== "senate") switchChamber("senate");
+  else if (m.chamber === "house" && state.chamber !== "house") switchChamber("house");
+  const entry = (state.membership[state.currentCommittee] || []).find((e) => e.bioguide === bioguide) || {};
+  renderDetail([{ ...m, rank: entry.rank, roleTitle: entry.title, side: entry.side }]);
+  highlightMemberDistrict(bioguide, true);
+  const card = document.querySelector(`.detail-card[data-bioguide="${bioguide}"]`);
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "nearest" });
 }
 
 // House/Senate map toggle (top-left over the map), shown only for joint
@@ -659,6 +675,7 @@ function buildNav() {
       '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>' +
     '</button>' +
     '<nav class="nav-menu" hidden>' +
+      '<a href="/lookup/" class="nav-item nav-head">Find your legislators</a>' +
       '<a href="/" class="nav-item nav-head">Congressional Committee Maps</a>' +
       '<a href="/states/" class="nav-item nav-head">State Legislative Maps</a>' +
       '<div class="nav-sub"></div>' +

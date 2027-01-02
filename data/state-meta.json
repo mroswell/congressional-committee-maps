@@ -1,0 +1,302 @@
+{
+"ak": {
+"lowerTitle": "State Representative",
+"name": "Alaska",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"al": {
+"lowerTitle": "State Representative",
+"name": "Alabama",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ar": {
+"lowerTitle": "State Representative",
+"name": "Arkansas",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"az": {
+"lowerTitle": "State Representative",
+"name": "Arizona",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ca": {
+"lowerTitle": "Assemblymember",
+"name": "California",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"co": {
+"lowerTitle": "State Representative",
+"name": "Colorado",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ct": {
+"lowerTitle": "State Representative",
+"name": "Connecticut",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"de": {
+"lowerTitle": "State Representative",
+"name": "Delaware",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"fl": {
+"lowerTitle": "State Representative",
+"name": "Florida",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ga": {
+"lowerTitle": "State Representative",
+"name": "Georgia",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"hi": {
+"lowerTitle": "State Representative",
+"name": "Hawaii",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ia": {
+"lowerTitle": "State Representative",
+"name": "Iowa",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"id": {
+"lowerTitle": "State Representative",
+"name": "Idaho",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"il": {
+"lowerTitle": "State Representative",
+"name": "Illinois",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"in": {
+"lowerTitle": "State Representative",
+"name": "Indiana",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ks": {
+"lowerTitle": "State Representative",
+"name": "Kansas",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ky": {
+"lowerTitle": "State Representative",
+"name": "Kentucky",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"la": {
+"lowerTitle": "State Representative",
+"name": "Louisiana",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ma": {
+"lowerTitle": "State Representative",
+"name": "Massachusetts",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"md": {
+"lowerTitle": "Delegate",
+"name": "Maryland",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"me": {
+"lowerTitle": "State Representative",
+"name": "Maine",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"mi": {
+"lowerTitle": "State Representative",
+"name": "Michigan",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"mn": {
+"lowerTitle": "State Representative",
+"name": "Minnesota",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"mo": {
+"lowerTitle": "State Representative",
+"name": "Missouri",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ms": {
+"lowerTitle": "State Representative",
+"name": "Mississippi",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"mt": {
+"lowerTitle": "State Representative",
+"name": "Montana",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"nc": {
+"lowerTitle": "State Representative",
+"name": "North Carolina",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"nd": {
+"lowerTitle": "State Representative",
+"name": "North Dakota",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ne": {
+"lowerTitle": "State Senator",
+"name": "Nebraska",
+"unicameral": true,
+"upperTitle": "State Senator"
+},
+"nh": {
+"lowerTitle": "State Representative",
+"name": "New Hampshire",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"nj": {
+"lowerTitle": "Assemblymember",
+"name": "New Jersey",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"nm": {
+"lowerTitle": "State Representative",
+"name": "New Mexico",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"nv": {
+"lowerTitle": "Assemblymember",
+"name": "Nevada",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ny": {
+"lowerTitle": "Assemblymember",
+"name": "New York",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"oh": {
+"lowerTitle": "State Representative",
+"name": "Ohio",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ok": {
+"lowerTitle": "State Representative",
+"name": "Oklahoma",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"or": {
+"lowerTitle": "State Representative",
+"name": "Oregon",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"pa": {
+"lowerTitle": "State Representative",
+"name": "Pennsylvania",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ri": {
+"lowerTitle": "State Representative",
+"name": "Rhode Island",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"sc": {
+"lowerTitle": "State Representative",
+"name": "South Carolina",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"sd": {
+"lowerTitle": "State Representative",
+"name": "South Dakota",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"tn": {
+"lowerTitle": "State Representative",
+"name": "Tennessee",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"tx": {
+"lowerTitle": "State Representative",
+"name": "Texas",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"ut": {
+"lowerTitle": "State Representative",
+"name": "Utah",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"va": {
+"lowerTitle": "Delegate",
+"name": "Virginia",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"vt": {
+"lowerTitle": "State Representative",
+"name": "Vermont",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"wa": {
+"lowerTitle": "State Representative",
+"name": "Washington",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"wi": {
+"lowerTitle": "State Representative",
+"name": "Wisconsin",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"wv": {
+"lowerTitle": "Delegate",
+"name": "West Virginia",
+"unicameral": false,
+"upperTitle": "State Senator"
+},
+"wy": {
+"lowerTitle": "State Representative",
+"name": "Wyoming",
+"unicameral": false,
+"upperTitle": "State Senator"
+}
+}

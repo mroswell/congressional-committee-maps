@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Find Your Legislators &middot; Committee Maps</title>
+  <meta name="description" content="Type your address to find all your legislators — U.S. Senators, U.S. Representative, and your state legislators — with the committees they serve on." />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    /* Lookup-specific layout; cards reuse the shared .detail-* / .party-pill / .soc styles. */
+    /* Reset the map pages' grid/height main (from /css/style.css) for this page. */
+    main { display: block; height: auto; min-height: 0; max-width: 760px; margin: 0 auto; padding: 18px 20px 48px; }
+    .lookup-form { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
+    #addr {
+      flex: 1; font: inherit; font-size: 1rem; padding: 11px 13px;
+      border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink);
+    }
+    #addr:focus { outline: 2px solid var(--teal-btn); outline-offset: 1px; }
+    .lookup-form button {
+      font: inherit; font-size: 0.95rem; font-weight: 650; color: #fff;
+      background: var(--teal-btn); border: 1px solid var(--teal-btn-d); border-radius: 9px;
+      padding: 0 20px; cursor: pointer; white-space: nowrap;
+    }
+    .lookup-form button:hover { background: var(--teal-btn-d); }
+    .lookup-status { color: var(--muted); font-size: 0.92rem; margin: 0 0 18px; }
+    .lookup-status.is-error { color: var(--red); }
+
+    .result-section { margin: 0 0 22px; }
+    .result-section h2 {
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid var(--line);
+    }
+    .leg-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; background: var(--panel); }
+    .leg-committees { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+    .leg-cmte-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 5px; }
+    a.leg-cmte { display: block; text-decoration: none; color: var(--blue); font-size: 0.9rem; padding: 3px 0; }
+    a.leg-cmte:hover { text-decoration: underline; }
+    a.leg-cmte .leg-role { color: var(--muted); }
+    a.leg-cmte .raq { color: var(--muted); }
+
+    .choose { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    .choose-btn {
+      font: inherit; font-size: 0.92rem; text-align: left; cursor: pointer;
+      background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; color: var(--ink);
+    }
+    .choose-btn:hover { background: #f1f3f5; }
+
+    footer { border-top: 1px solid var(--line); padding: 10px 20px; font-size: 0.78rem; color: var(--muted); background: var(--panel); text-align: center; }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Find Your Legislators</h1>
+  </header>
+
+  <main>
+    <form class="lookup-form" id="lookup-form">
+      <input id="addr" type="text" name="address" autocomplete="street-address"
+             placeholder="123 Main St, Baltimore, MD 21201" aria-label="Your address" />
+      <button type="submit">Find</button>
+    </form>
+    <div id="status" class="lookup-status">Enter your address to see everyone who represents you, federal to state, and the committees they sit on.</div>
+    <div id="results"></div>
+  </main>
+
+  <footer>
+    <p>Addresses are looked up in your browser via the U.S. Census geocoder and are never stored.
+       Data: <a href="https://github.com/unitedstates/congress-legislators" target="_blank" rel="noopener">@unitedstates</a>
+       &amp; <a href="https://github.com/openstates/people" target="_blank" rel="noopener">OpenStates</a>
+       · Questions? mroswell@gmail.com</p>
+  </footer>
+
+  <script src="/lookup/lookup.js"></script>
+</body>
+</html>
